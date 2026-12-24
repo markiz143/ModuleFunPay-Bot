@@ -24,8 +24,8 @@ Telegram-бот для продавцов на [FunPay](https://funpay.com). К�
 Нужны Python 3.11 и PostgreSQL с пустой базой.
 
 ```
-git clone <адрес этого репозитория>
-cd <папка>
+git clone https://github.com/markiz143/ModuleFunPay-Bot.git
+cd ModuleFunPay-Bot
 python -m venv .venv
 .venv\Scripts\activate        # Linux: source .venv/bin/activate
 pip install -r requirements.txt
