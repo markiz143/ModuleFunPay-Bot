@@ -33,7 +33,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-CODE = ("bot", "database", "funpay_api", "launcher", "plugin_platform", "services", "telegram", "workers", "requirements.txt")
+CODE = ("bot", "database", "funpay_api", "launcher", "plugin_platform", "services", "telegram", "workers", "requirements.txt",
+        "LICENSE")
 POSTGRES = Path(r"C:\Program Files\PostgreSQL\16")
 POSTGRES_BIN = ("initdb.exe", "pg_ctl.exe", "postgres.exe", "psql.exe", "icudt67.dll", "icuin67.dll", "icuio67.dll",
                 "icutu67.dll", "icuuc67.dll", "libcrypto-3-x64.dll", "libiconv-2.dll", "libintl-9.dll", "liblz4.dll",

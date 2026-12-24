@@ -27,6 +27,7 @@ from plugin_platform.manifest import PLATFORM_API, PluginError
 logger = logging.getLogger("plugin_platform.licensing")
 
 LOADER_EXTENSION = ".mfloader"
+HOSTED_LOADER = "hosting.mfloader"
 MAX_LOADER_SIZE = 4096
 RENEW_SECONDS, RETRY_SECONDS = 6 * 3600, 600
 LINE_PING_SECONDS = 240
@@ -370,6 +371,33 @@ async def _tell(bot, text: str) -> None:
         logger.warning("The owner did not get the message: %s", type(error).__name__)
 
 
+async def _take_hosted_loader(bot) -> bool:
+    from bot.config import config
+
+    root = core_update.home()
+    file = root / "data" / HOSTED_LOADER if root else None
+    if file is None or not file.exists() or not config.ADMIN_IDS:
+        return True
+    me = await bot.me()
+    try:
+        report = await activate(file.read_bytes(), config.ADMIN_IDS[0], me.id, me.username or "")
+    except PluginError as error:
+        logger.warning("The loader of the hosting was not added: %s", error)
+        if str(error) == _NO_SITE:
+            return False
+    else:
+        logger.info("The loader of the hosting was added")
+        await _tell_installed(bot, report)
+    file.unlink(missing_ok=True)
+    return True
+
+
+async def _tell_installed(bot, report: Report) -> None:
+    rows = "\n".join(f"🧩 {html.escape(name)} {version}" for name, version, update in report.installed if not update)
+    if rows:
+        await _tell(bot, f"✅ <b>Плагины установлены</b>\n\n{rows}\n\nБот перезапускается, это займёт до минуты.")
+
+
 async def _renew(bot, warned: list[bool]) -> int:
     pause, report = RENEW_SECONDS, Report()
     try:
@@ -385,9 +413,7 @@ async def _renew(bot, warned: list[bool]) -> int:
             await _tell(bot, "⚠️ <b>Нет связи с сайтом</b>\n\n"
                              f"Плагины остановятся через {max(1, round(left / 3600))} ч, если связь не появится.\n"
                              "Проверьте интернет на сервере.")
-    rows = "\n".join(f"🧩 {html.escape(name)} {version}" for name, version, update in report.installed if not update)
-    if rows:
-        await _tell(bot, f"✅ <b>Плагины установлены</b>\n\n{rows}\n\nБот перезапускается, это займёт до минуты.")
+    await _tell_installed(bot, report)
     return RETRY_SECONDS if report.failed else pause
 
 
@@ -415,10 +441,12 @@ async def run(bot) -> None:
 
 async def _loop(bot, known: dict[str, str | None], news: asyncio.Event) -> None:
     warned: list[bool] = []
-    next_talk = 0.0
+    next_talk, hosted = 0.0, False
     await asyncio.sleep(5)
     while True:
         try:
+            if not hosted:
+                hosted = await _take_hosted_loader(bot)
             if news.is_set():
                 news.clear()
                 next_talk = 0.0
