@@ -45,7 +45,7 @@ Telegram-бот для продавцов на [FunPay](https://funpay.com). О�
 
 ## 📥 Установка
 
-Готовая версия для Windows и Linux лежит на [moduleproject.ru](https://moduleproject.ru), там же инструкция. Новые версии бот ставит сам.
+Готовая версия для Windows и Linux лежит на [moduleproject.ru](https://moduleproject.ru/download), там же инструкция. Новые версии бот ставит сам.
 
 На сайте продаются и плагины с дополнительными функциями.
 
