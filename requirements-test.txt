@@ -1,0 +1,9 @@
+# Test dependencies
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+ruff==0.15.21
+mypy==2.2.0
+bandit==1.9.4
+pip-audit==2.10.1
