@@ -104,17 +104,19 @@ def ids(libs: Libraries) -> dict[str, str]:
     return {system: name for system, (name, _) in libs.items()}
 
 
-RESOURCES = """param($font, $target)
+RESOURCES = """param($folder, $target)
 $ErrorActionPreference = 'Stop'
 $writer = New-Object System.Resources.ResourceWriter $target
-$writer.AddResource('font/font.ttf', (New-Object System.IO.MemoryStream (,[System.IO.File]::ReadAllBytes($font))))
+foreach ($font in Get-ChildItem $folder -Filter *.ttf) {
+    $writer.AddResource("font/$($font.Name)", (New-Object System.IO.MemoryStream (,[System.IO.File]::ReadAllBytes($font.FullName))))
+}
 $writer.Close()
 """
 
 
 def window(files: dict[str, bytes], out: Path, payload: Path | None = None) -> bytes:
     framework = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319"
-    names = sorted(name for name in files if name.startswith("launcher/window/"))
+    names = sorted(files)
     with tempfile.TemporaryDirectory(dir=out) as name:
         folder = Path(name)
         for source in names:
@@ -122,14 +124,15 @@ def window(files: dict[str, bytes], out: Path, payload: Path | None = None) -> b
         (folder / "resources.ps1").write_text(RESOURCES, encoding="utf-8")
         for command in (
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(folder / "resources.ps1"),
-             str(folder / "font.ttf"), str(folder / "ModuleFunPay.g.resources")],
+             str(folder), str(folder / "ModuleFunPay.g.resources")],
             [str(framework / "csc.exe"), "/nologo", "/codepage:65001", "/target:winexe", "/optimize+", "/platform:x64",
              "/out:ModuleFunPay.exe", "/win32icon:icon.ico", f"/lib:{framework / 'WPF'}",
              *(f"/reference:{library}.dll" for library in ("PresentationCore", "PresentationFramework", "WindowsBase",
                                                            "System.Xaml", "System.Web.Extensions", "System.Core",
                                                            "Microsoft.CSharp", "System.IO.Compression")),
              *([f"/resource:{payload},payload.zip"] if payload else []),
-             "/resource:window.xaml", "/resource:logo.png", "/resource:icon.ico", "/resource:ModuleFunPay.g.resources",
+             *(f"/resource:{Path(source).name}" for source in names if not source.endswith((".cs", ".ttf"))),
+             "/resource:ModuleFunPay.g.resources",
              "window.cs"],
         ):
             result = subprocess.run(command, cwd=folder, capture_output=True)
@@ -138,10 +141,11 @@ def window(files: dict[str, bytes], out: Path, payload: Path | None = None) -> b
         return (folder / "ModuleFunPay.exe").read_bytes()
 
 
-def add_window(files: dict[str, bytes], out: Path) -> None:
-    files["launcher/window.exe"] = window(files, out)
-    names = sorted(name for name in files if name.startswith("launcher/window/"))
-    files["launcher/window.id"] = hashlib.sha256(b"".join(files[source] for source in names)).hexdigest().encode()
+def add_window(files: dict[str, bytes], out: Path) -> dict[str, bytes]:
+    sources = {name: files.pop(name) for name in sorted(files) if name.startswith("launcher/window/")}
+    files["launcher/window.exe"] = window(sources, out)
+    files["launcher/window.id"] = hashlib.sha256(b"".join(sources.values())).hexdigest().encode()
+    return sources
 
 
 def release(args: argparse.Namespace, files: dict[str, bytes], libs: Libraries) -> None:
@@ -211,7 +215,7 @@ def setup_linux(args: argparse.Namespace, files: dict[str, bytes], libs: Librari
     print(f"Готово: {target} ({target.stat().st_size / 1048576:.1f} МБ)")
 
 
-def setup(args: argparse.Namespace, files: dict[str, bytes], libs: Libraries) -> None:
+def setup(args: argparse.Namespace, files: dict[str, bytes], libs: Libraries, sources: dict[str, bytes]) -> None:
     python, target, (name_of_libs, folder) = Path(sys.base_prefix), args.out / "ModuleFunPay.zip", libs["win32"]
     version, temporary = version_of(files), target.with_suffix(".tmp")
     with zipfile.ZipFile(temporary, "w") as archive:
@@ -236,7 +240,7 @@ def setup(args: argparse.Namespace, files: dict[str, bytes], libs: Libraries) ->
         add_folder(archive, folder, f"ModuleFunPay/libs/{name_of_libs}", {"__pycache__"})
     os.replace(temporary, target)
     installer = target.with_suffix(".exe")
-    installer.write_bytes(window(files, args.out, target))
+    installer.write_bytes(window(sources, args.out, target))
     for path in (installer, target):
         print(f"Готово: {path} ({path.stat().st_size / 1048576:.1f} МБ), версия {version}")
 
@@ -256,13 +260,13 @@ def main() -> None:
         raise SystemExit("Нужен Python 3.11 на Windows: библиотеки собираются под него.")
     args.out.mkdir(parents=True, exist_ok=True)
     files = code_files()
-    add_window(files, args.out)
+    sources = add_window(files, args.out)
     libs = {system: libraries(files["requirements.txt"], args.out, system) for system in ("win32", "linux")}
     if args.command == "release":
         release(args, files, libs)
     else:
         with ThreadPoolExecutor() as pool:
-            for job in [pool.submit(make, args, files, libs) for make in (setup, setup_linux)]:
+            for job in (pool.submit(setup, args, files, libs, sources), pool.submit(setup_linux, args, files, libs)):
                 job.result()
 
 

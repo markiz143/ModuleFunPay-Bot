@@ -1,94 +1,104 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ModuleFunPay" WindowStyle="None" ResizeMode="CanMinimize" SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen"
-        Background="#033E94" Foreground="White" FontFamily="Onest, Segoe UI" FontSize="16" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+        Title="ModuleFunPay" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="CanMinimize" SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterScreen" Foreground="White" FontFamily="pack://application:,,,/ModuleFunPay;component/font/#MFP Text" FontSize="17" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <Window.Resources>
+    <SolidColorBrush x:Key="Body" Color="#033E94"/><SolidColorBrush x:Key="Navy" Color="#04204F"/><SolidColorBrush x:Key="Soft" Color="#CFE4FB"/>
+    <SolidColorBrush x:Key="Ice" Color="#7FDBFF"/><SolidColorBrush x:Key="Line" Color="#2BFFFFFF"/>
+    <DrawingBrush x:Key="Sky" Stretch="Fill" ViewboxUnits="Absolute" Viewbox="0,0,502,860">
+      <DrawingBrush.Drawing><DrawingGroup ClipGeometry="M0,0H502V860H0Z">
+        <GeometryDrawing Geometry="M0,0H502V860H0Z"><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint=".7,1"><GradientStop Color="#01B4F6"/><GradientStop Color="#0286EA" Offset=".45"/><GradientStop Color="#0450AE" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush></GeometryDrawing>
+        <GeometryDrawing Brush="#8C12CEFF" Geometry="M0,0H330C410,150 250,210 300,330S180,520 120,470 60,330 0,380Z"/>
+        <GeometryDrawing Brush="#80024C9E" Geometry="M502,520C420,540 430,640 340,660S200,740 220,860H502Z"/>
+        <DrawingGroup Opacity=".38">
+          <GeometryDrawing Geometry="M330,0C410,150 250,210 300,330S180,520 120,470 60,330 0,380 M420,0C500,170 330,240 390,370S230,610 120,580 40,470 0,500 M502,440C370,480 390,590 290,620S130,720 160,860"><GeometryDrawing.Pen><Pen Brush="#9FE4FF" Thickness="2"/></GeometryDrawing.Pen></GeometryDrawing>
+        </DrawingGroup>
+      </DrawingGroup></DrawingBrush.Drawing>
+    </DrawingBrush>
     <Style x:Key="Title" TargetType="TextBlock">
-      <Setter Property="FontFamily" Value="pack://application:,,,/ModuleFunPay;component/font/#MFP Display"/>
-      <Setter Property="FontSize" Value="50"/><Setter Property="LineHeight" Value="50"/>
-      <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
+      <Setter Property="FontFamily" Value="pack://application:,,,/ModuleFunPay;component/font/#MFP Display"/><Setter Property="FontSize" Value="94"/><Setter Property="LineHeight" Value="88"/>
+      <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/><Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
-    <Style x:Key="Number" TargetType="TextBlock" BasedOn="{StaticResource Title}">
-      <Setter Property="FontSize" Value="40"/><Setter Property="Foreground" Value="#7FDBFF"/>
-      <Setter Property="Width" Value="46"/><Setter Property="DockPanel.Dock" Value="Left"/><Setter Property="VerticalAlignment" Value="Center"/>
+    <Style x:Key="Lead" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Soft}"/><Setter Property="FontSize" Value="18"/><Setter Property="LineHeight" Value="27"/>
+      <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,14,0,0"/>
+    </Style>
+    <Style x:Key="Number" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="pack://application:,,,/ModuleFunPay;component/font/#MFP Display"/><Setter Property="FontSize" Value="40"/><Setter Property="Foreground" Value="{StaticResource Ice}"/>
+      <Setter Property="Width" Value="40"/><Setter Property="DockPanel.Dock" Value="Left"/><Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="Step" TargetType="TextBlock"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="Bold"/></Style>
     <Style x:Key="Hint" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="15"/><Setter Property="Foreground" Value="#BFD8F6"/><Setter Property="Margin" Value="0,3,0,0"/>
-    </Style>
-    <Style x:Key="Center" TargetType="TextBlock">
-      <Setter Property="TextAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#BFD8F6"/>
-      <Setter Property="LineHeight" Value="23"/><Setter Property="Margin" Value="0,10,0,0"/>
+      <Setter Property="FontSize" Value="14.5"/><Setter Property="Foreground" Value="{StaticResource Soft}"/><Setter Property="Margin" Value="0,3,0,0"/><Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style x:Key="Code" TargetType="Border">
-      <Setter Property="Background" Value="#04204F"/><Setter Property="CornerRadius" Value="7"/><Setter Property="Padding" Value="8,1"/>
-      <Setter Property="TextElement.FontFamily" Value="Consolas"/><Setter Property="TextElement.FontWeight" Value="Bold"/>
-      <Setter Property="TextElement.FontSize" Value="15"/><Setter Property="TextElement.Foreground" Value="#7FDBFF"/>
+      <Setter Property="Background" Value="{StaticResource Navy}"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Padding" Value="7,1"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="TextElement.FontWeight" Value="Bold"/><Setter Property="TextElement.FontSize" Value="14.5"/><Setter Property="TextElement.Foreground" Value="{StaticResource Ice}"/>
     </Style>
     <Style x:Key="Row" TargetType="Border">
-      <Setter Property="BorderBrush" Value="#26FFFFFF"/><Setter Property="BorderThickness" Value="0,0,0,1"/><Setter Property="Padding" Value="0,11"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="0,0,0,1"/><Setter Property="Padding" Value="0,8"/><Setter Property="MinHeight" Value="62"/>
     </Style>
     <Style x:Key="White" TargetType="Button">
-      <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#0A3F94"/><Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Padding" Value="20,0"/><Setter Property="Height" Value="46"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#04204F"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="17"/>
+      <Setter Property="Padding" Value="28,0"/><Setter Property="Height" Value="56"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Shape" Background="{TemplateBinding Background}" CornerRadius="13" Padding="{TemplateBinding Padding}" BorderThickness="2" BorderBrush="Transparent">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          </Border>
+          <Grid x:Name="Shape">
+            <Rectangle Fill="{TemplateBinding Background}" Margin="12,0"/><Rectangle Fill="{TemplateBinding Background}" Margin="8,4"/>
+            <Rectangle Fill="{TemplateBinding Background}" Margin="4,8"/><Rectangle Fill="{TemplateBinding Background}" Margin="0,12"/>
+            <Rectangle x:Name="Focus" Stroke="#0B69DE" StrokeThickness="2" StrokeDashArray="2 2" Margin="14,7" Visibility="Hidden"/>
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+          </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shape" Property="Opacity" Value="0.88"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Shape" Property="BorderBrush" Value="#7FDBFF"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shape" Property="Opacity" Value="0.7"/></Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Shape" Property="Opacity" Value="0.6"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Focus" Property="Visibility" Value="Visible"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shape" Property="RenderTransform"><Setter.Value><TranslateTransform Y="2"/></Setter.Value></Setter></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Shape" Property="Opacity" Value="0.55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#BFEBFF"/></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="Blue" TargetType="Button" BasedOn="{StaticResource White}">
+      <Setter Property="Background" Value="#0B69DE"/><Setter Property="Foreground" Value="White"/><Setter Property="Height" Value="44"/><Setter Property="Padding" Value="18,0"/><Setter Property="FontSize" Value="15"/>
+      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#2C86F2"/></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="Bar" TargetType="Button">
+      <Setter Property="Width" Value="38"/><Setter Property="Height" Value="38"/><Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Background" Value="#0A4DAE"/><Setter Property="Focusable" Value="False"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}" CornerRadius="12"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#0B69DE"/></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="Field" TargetType="TextBox">
+      <Setter Property="Height" Value="56"/><Setter Property="Foreground" Value="#04204F"/><Setter Property="FontSize" Value="16"/><Setter Property="MaxLength" Value="300"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <Grid><Border Background="#EFF8FF" CornerRadius="14"/><Border x:Name="Edge" CornerRadius="14" Padding="14,0" BorderThickness="3" BorderBrush="Transparent"><Grid>
+            <TextBlock x:Name="Example" Text="{TemplateBinding Tag}" Foreground="#5B769C" VerticalAlignment="Center" Visibility="Collapsed" Margin="2,0"/>
+            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+          </Grid></Border></Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Text" Value=""><Setter TargetName="Example" Property="Visibility" Value="Visible"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="#19C5FF"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value></Setter>
     </Style>
-    <Style x:Key="Dark" TargetType="Button" BasedOn="{StaticResource White}">
-      <Setter Property="Background" Value="#04204F"/><Setter Property="Foreground" Value="White"/>
-    </Style>
-    <Style x:Key="Bar" TargetType="Button">
-      <Setter Property="Width" Value="46"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#BFD8F6"/>
-      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="10"/><Setter Property="Focusable" Value="False"/>
-      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
-      <Setter Property="Template"><Setter.Value>
-        <ControlTemplate TargetType="Button">
-          <Border x:Name="Shape" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shape" Property="Background" Value="#0A5BC4"/></Trigger></ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value></Setter>
-    </Style>
-    <Style x:Key="Field" TargetType="TextBox">
-      <Setter Property="Height" Value="46"/><Setter Property="Foreground" Value="#04204F"/><Setter Property="FontFamily" Value="Consolas"/>
-      <Setter Property="MaxLength" Value="300"/>
-      <Setter Property="Template"><Setter.Value>
-        <ControlTemplate TargetType="TextBox">
-          <Border Background="#EFF8FF" CornerRadius="13" Padding="14,0">
-            <Grid>
-              <TextBlock x:Name="Example" Text="{TemplateBinding Tag}" Foreground="#6D87AB" VerticalAlignment="Center" Visibility="Collapsed" Margin="2,0"/>
-              <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
-            </Grid>
-          </Border>
-          <ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="Example" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value></Setter>
-    </Style>
     <Style x:Key="Tick" TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#BFD8F6"/><Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="Bold"/>      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="CheckBox">
-          <StackPanel Orientation="Horizontal" Background="Transparent">
-            <Border x:Name="Shape" Width="22" Height="22" CornerRadius="6" Background="#04204F" BorderBrush="#4384D0" BorderThickness="2" Margin="0,0,10,0">
-              <TextBlock x:Name="Mark" FontFamily="Segoe MDL2 Assets" Text="&#xE8FB;" FontSize="12" Foreground="#0A3F94" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
+          <DockPanel Background="Transparent">
+            <Border x:Name="Shape" DockPanel.Dock="Right" Width="54" Height="30" CornerRadius="9" Background="{StaticResource Navy}" BorderThickness="2" BorderBrush="#4384D0">
+              <Border x:Name="Knob" Width="20" Height="20" CornerRadius="5" Background="#9DC3EE" HorizontalAlignment="Left" Margin="3,0"/>
             </Border>
             <ContentPresenter VerticalAlignment="Center"/>
-          </StackPanel>
+          </DockPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Shape" Property="Background" Value="#7FDBFF"/><Setter TargetName="Shape" Property="BorderBrush" Value="#7FDBFF"/>
-              <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+              <Setter TargetName="Shape" Property="Background" Value="#2FE0A5"/><Setter TargetName="Shape" Property="BorderBrush" Value="#2FE0A5"/>
+              <Setter TargetName="Knob" Property="Background" Value="White"/><Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Shape" Property="BorderBrush" Value="White"/></Trigger>
           </ControlTemplate.Triggers>
@@ -96,115 +106,155 @@
       </Setter.Value></Setter>
     </Style>
     <Style x:Key="Error" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="#FBE21D"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="TextWrapping" Value="Wrap"/>
-      <Setter Property="Margin" Value="4,12,0,0"/><Setter Property="Visibility" Value="Collapsed"/>
+      <Setter Property="Foreground" Value="#FFE04A"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="15"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="2,10,0,0"/><Setter Property="Visibility" Value="Collapsed"/>
+    </Style>
+    <Style x:Key="Mine" TargetType="Border">
+      <Setter Property="Background" Value="#0B69DE"/><Setter Property="CornerRadius" Value="13,13,4,13"/><Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,8,0,0"/><Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="TextElement.Foreground" Value="White"/><Setter Property="TextElement.FontWeight" Value="Bold"/><Setter Property="TextElement.FontSize" Value="14.5"/>
+    </Style>
+    <Style x:Key="Theirs" TargetType="Border">
+      <Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="13,13,13,4"/><Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,8,30,0"/><Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="TextElement.Foreground" Value="#04204F"/><Setter Property="TextElement.FontSize" Value="13.5"/>
+    </Style>
+    <Style x:Key="Mark" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="pack://application:,,,/ModuleFunPay;component/font/#MFP Display"/><Setter Property="FontSize" Value="25"/><Setter Property="Foreground" Value="#0B69DE"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,8,8,0"/>
     </Style>
   </Window.Resources>
 
-  <StackPanel x:Name="All">
-    <DockPanel Background="#04204F" Height="38">
-      <Image x:Name="SmallLogo" Height="20" Margin="14,0,9,0"/>
-      <Button x:Name="Close" DockPanel.Dock="Right" Style="{StaticResource Bar}" Content="&#xE8BB;" ToolTip="Закрыть"/>
-      <Button x:Name="Minimize" DockPanel.Dock="Right" Style="{StaticResource Bar}" Content="&#xE921;" ToolTip="Свернуть"/>
-      <TextBlock Text="ModuleFunPay" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-    </DockPanel>
-
-    <StackPanel x:Name="TokenScreen" Width="880" Visibility="Collapsed">
-      <StackPanel Margin="28,24,28,28">
-        <Border CornerRadius="22" Padding="26,16">
-          <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.2"><GradientStop Color="#12B4FA"/><GradientStop Color="#0A5BC4" Offset="1"/></LinearGradientBrush></Border.Background>
-          <StackPanel Orientation="Horizontal">
-            <Image x:Name="TokenLogo" Height="92" Margin="0,0,20,0"/>
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Style="{StaticResource Title}" Text="Подключи бота"/>
-              <TextBlock Foreground="#E3F1FF" Text="Пять шагов, займёт пару минут" Margin="0,4,0,0"/>
-            </StackPanel>
-          </StackPanel>
-        </Border>
-        <Border Background="#0A5BC4" CornerRadius="22" Padding="24,6" Margin="0,18">
-          <StackPanel>
-            <Border Style="{StaticResource Row}"><DockPanel>
-              <TextBlock Style="{StaticResource Number}" Text="1"/>
-              <Button x:Name="OpenFather" DockPanel.Dock="Right" Style="{StaticResource Dark}" Content="Открыть"/>
-              <StackPanel VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource Step}" Text="Открой @BotFather в Telegram"/>
-                <TextBlock Style="{StaticResource Hint}" Text="Это официальный бот Telegram, в нём создают ботов"/>
+  <Grid x:Name="All">
+    <Border x:Name="Shadow" Margin="30" CornerRadius="30" Background="{StaticResource Body}"><Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270" Opacity=".5" Color="#01163B"/></Border.Effect></Border>
+    <Border x:Name="Frame" Margin="30" CornerRadius="30" Background="{StaticResource Body}" BorderBrush="#30FFFFFF" BorderThickness="1" Width="1000" Height="620">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="372"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Border x:Name="Sky" Margin="12" CornerRadius="19" Background="{StaticResource Sky}"/>
+        <Border Margin="12">
+          <Grid Margin="22,20">
+            <Image x:Name="SmallLogo" Height="38" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <Ellipse x:Name="Glow" Width="330" Height="330" Margin="-20,0,-20,70" VerticalAlignment="Center"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#B5033E94"/><GradientStop Color="#70033E94" Offset=".5"/><GradientStop Color="#00033E94" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+            <Image x:Name="Picture" Width="312" Margin="-10,18,2,0" VerticalAlignment="Center"/>
+            <Border x:Name="Chat" Background="#D9EEFF" CornerRadius="18" Padding="14,12,14,14" VerticalAlignment="Center" Margin="-6,2,-6,22" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="BotFather" FontWeight="Bold" FontSize="15" Foreground="#04204F" HorizontalAlignment="Center"/>
+                <DockPanel HorizontalAlignment="Right"><TextBlock Style="{StaticResource Mark}" Text="2"/><Border Style="{StaticResource Mine}"><TextBlock Text="/newbot"/></Border></DockPanel>
+                <Border Style="{StaticResource Theirs}"><TextBlock TextWrapping="Wrap" Text="Alright, a new bot. How are we going to call it?"/></Border>
+                <DockPanel HorizontalAlignment="Right"><TextBlock Style="{StaticResource Mark}" Text="3"/><Border Style="{StaticResource Mine}"><TextBlock Text="My Shop"/></Border></DockPanel>
+                <Border Style="{StaticResource Theirs}"><TextBlock TextWrapping="Wrap" Text="Good. Now let's choose a username for your bot."/></Border>
+                <DockPanel HorizontalAlignment="Right"><TextBlock Style="{StaticResource Mark}" Text="4"/><Border Style="{StaticResource Mine}"><TextBlock Text="myshop_bot"/></Border></DockPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Border Style="{StaticResource Theirs}" Margin="0,8,0,0"><StackPanel>
+                    <TextBlock TextWrapping="Wrap" Text="Done! Use this token:"/>
+                    <Border Background="#FFE04A" CornerRadius="6" Padding="7,3" Margin="-2,5,-2,1"><TextBlock FontWeight="Bold" Text="1234567890:AAE5kQ…"/></Border>
+                  </StackPanel></Border>
+                  <TextBlock Style="{StaticResource Mark}" Text="5" Margin="8,30,0,0"/>
+                </StackPanel>
               </StackPanel>
+            </Border>
+            <UniformGrid x:Name="Track" Rows="1" VerticalAlignment="Bottom" Margin="-8,0" Visibility="Collapsed">
+              <StackPanel>
+                <Grid Height="20">
+                  <Rectangle Height="2" Fill="#55A6D8FF" VerticalAlignment="Center" Margin="64,0,0,0"/><Rectangle x:Name="Step0" Width="18" Height="18" StrokeThickness="2"/>
+                </Grid>
+                <TextBlock Text="Установка" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+              </StackPanel>
+              <StackPanel>
+                <Grid Height="20">
+                  <Rectangle Height="2" Fill="#55A6D8FF" VerticalAlignment="Center" Margin="0"/><Rectangle x:Name="Step1" Width="18" Height="18" StrokeThickness="2"/>
+                </Grid>
+                <TextBlock Text="Токен" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+              </StackPanel>
+              <StackPanel>
+                <Grid Height="20">
+                  <Rectangle Height="2" Fill="#55A6D8FF" VerticalAlignment="Center" Margin="0,0,64,0"/><Rectangle x:Name="Step2" Width="18" Height="18" StrokeThickness="2"/>
+                </Grid>
+                <TextBlock Text="Запуск" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+              </StackPanel>
+            </UniformGrid>
+          </Grid>
+        </Border>
+        <Grid Grid.Column="1" Margin="26,0,34,0">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,20,-14,0" Panel.ZIndex="1">
+            <Button x:Name="Minimize" Style="{StaticResource Bar}" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"><Rectangle Width="13" Height="3" Fill="White"/></Button>
+            <Button x:Name="Close" Style="{StaticResource Bar}" ToolTip="Закрыть" AutomationProperties.Name="Закрыть"><Path Data="M1,1L12,12M12,1L1,12" Stroke="White" StrokeThickness="2.6"/></Button>
+          </StackPanel>
+
+          <StackPanel x:Name="TokenScreen" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource Title}" FontSize="62" LineHeight="58" Text="Подключи бота"/>
+            <TextBlock Style="{StaticResource Lead}" FontSize="16" LineHeight="22" Margin="0,6,0,6" Text="Пять шагов, займёт пару минут"/>
+            <Border Style="{StaticResource Row}"><DockPanel>
+              <TextBlock Style="{StaticResource Number}" Text="1"/><Button x:Name="OpenFather" DockPanel.Dock="Right" Style="{StaticResource Blue}" Content="Открыть"/>
+              <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource Step}" Text="Открой @BotFather в Telegram"/><TextBlock Style="{StaticResource Hint}" Text="Это официальный бот Telegram, в нём создают ботов"/></StackPanel>
             </DockPanel></Border>
             <Border Style="{StaticResource Row}"><DockPanel>
-              <TextBlock Style="{StaticResource Number}" Text="2"/>
-              <Button x:Name="CopyCommand" DockPanel.Dock="Right" Style="{StaticResource Dark}" Content="Скопировать"/>
+              <TextBlock Style="{StaticResource Number}" Text="2"/><Button x:Name="CopyCommand" DockPanel.Dock="Right" Style="{StaticResource Blue}" MinWidth="134" Content="Скопировать"/>
               <StackPanel VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Style="{StaticResource Step}" Text="Отправь команду " VerticalAlignment="Center"/>
-                  <Border Style="{StaticResource Code}" Margin="6,0,0,0"><TextBlock Text="/newbot"/></Border>
-                </StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Step}" Text="Отправь команду"/><Border Style="{StaticResource Code}" Margin="8,0,0,0"><TextBlock Text="/newbot"/></Border></StackPanel>
                 <TextBlock Style="{StaticResource Hint}" Text="BotFather начнёт создавать нового бота"/>
               </StackPanel>
             </DockPanel></Border>
             <Border Style="{StaticResource Row}"><DockPanel>
               <TextBlock Style="{StaticResource Number}" Text="3"/>
-              <StackPanel VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource Step}" Text="Напиши название бота"/>
-                <TextBlock Style="{StaticResource Hint}" Text="Любое, например: My Shop"/>
-              </StackPanel>
+              <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource Step}" Text="Напиши название бота"/><TextBlock Style="{StaticResource Hint}" Text="Любое, например: My Shop"/></StackPanel>
             </DockPanel></Border>
             <Border Style="{StaticResource Row}"><DockPanel>
               <TextBlock Style="{StaticResource Number}" Text="4"/>
-              <StackPanel VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource Step}" Text="Напиши юзернейм бота"/>
-                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                  <TextBlock Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" Text="Английскими буквами, с"/>
-                  <Border Style="{StaticResource Code}" Margin="6,0"><TextBlock Text="_bot"/></Border>
-                  <TextBlock Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" Text="в конце, например:"/>
-                  <Border Style="{StaticResource Code}" Margin="6,0"><TextBlock Text="myshop_bot"/></Border>
+              <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource Step}" Text="Напиши юзернейм бота"/>
+                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                  <TextBlock Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" Text="Английскими буквами, с"/><Border Style="{StaticResource Code}" Margin="6,0"><TextBlock Text="_bot"/></Border>
+                  <TextBlock Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" Text="в конце, например:"/><Border Style="{StaticResource Code}" Margin="6,0"><TextBlock Text="myshop_bot"/></Border>
                 </StackPanel>
               </StackPanel>
             </DockPanel></Border>
             <Border Style="{StaticResource Row}" BorderThickness="0"><DockPanel>
               <TextBlock Style="{StaticResource Number}" Text="5"/>
-              <StackPanel VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource Step}" Text="Скопируй токен и вставь его сюда"/>
-                <TextBlock Style="{StaticResource Hint}" Text="BotFather пришлёт его последним сообщением. Никому его не показывай"/>
-              </StackPanel>
+              <StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource Step}" Text="Скопируй токен и вставь его сюда"/><TextBlock Style="{StaticResource Hint}" Text="BotFather пришлёт его последним сообщением. Никому его не показывай"/></StackPanel>
             </DockPanel></Border>
+            <DockPanel Margin="0,8,0,0">
+              <Button x:Name="SendToken" DockPanel.Dock="Right" Style="{StaticResource White}" Padding="22,0" Content="Подключить" MinWidth="150" Margin="10,0,0,0"/>
+              <Button x:Name="PasteToken" DockPanel.Dock="Right" Style="{StaticResource Blue}" Height="56" Content="Вставить" Margin="10,0,0,0"/>
+              <TextBox x:Name="Token" Style="{StaticResource Field}" Tag="1234567890:AAE…"/>
+            </DockPanel>
+            <TextBlock x:Name="TokenError" Style="{StaticResource Error}"/>
           </StackPanel>
-        </Border>
-        <DockPanel>
-          <Button x:Name="SendToken" Height="50" DockPanel.Dock="Right" Style="{StaticResource White}" Content="Подключить" MinWidth="142" Margin="12,0,0,0"/>
-          <Button x:Name="PasteToken" Height="50" DockPanel.Dock="Right" Style="{StaticResource Dark}" Content="Вставить" Margin="12,0,0,0"/>
-          <TextBox x:Name="Token" Style="{StaticResource Field}" Tag="1234567890:AAE…"/>
-        </DockPanel>
-        <TextBlock x:Name="TokenError" Style="{StaticResource Error}"/>
-      </StackPanel>
-    </StackPanel>
 
-    <StackPanel x:Name="ProxyScreen" Width="620" Visibility="Collapsed">
-      <StackPanel Margin="32,28">
-        <Image x:Name="ProxyLogo" Height="110" Margin="0,0,0,14"/>
-        <TextBlock Style="{StaticResource Title}" HorizontalAlignment="Center" Text="Telegram не отвечает"/>
-        <TextBlock Style="{StaticResource Center}" Text="Включи VPN и нажми «Повторить».&#10;Если есть прокси, вставь его сюда" Margin="0,10,0,18"/>
-        <DockPanel>
-          <Button x:Name="SendProxy" Height="50" DockPanel.Dock="Right" Style="{StaticResource White}" Content="Повторить" MinWidth="130" Margin="12,0,0,0"/>
-          <TextBox x:Name="Proxy" Style="{StaticResource Field}" Tag="socks5://логин:пароль@адрес:порт"/>
-        </DockPanel>
-        <TextBlock x:Name="ProxyError" Style="{StaticResource Error}"/>
-      </StackPanel>
-    </StackPanel>
+          <StackPanel x:Name="ProxyScreen" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource Title}" Text="Telegram не отвечает"/>
+            <TextBlock Style="{StaticResource Lead}" Text="Включи VPN и нажми «Повторить».&#10;Если есть прокси, вставь его сюда"/>
+            <TextBox x:Name="Proxy" Style="{StaticResource Field}" Tag="socks5://логин:пароль@адрес:порт" Margin="0,24,0,0"/>
+            <TextBlock x:Name="ProxyError" Style="{StaticResource Error}"/>
+            <Button x:Name="SendProxy" Style="{StaticResource White}" Content="Повторить" MinWidth="180" HorizontalAlignment="Left" Margin="0,16,0,0"/>
+          </StackPanel>
 
-    <StackPanel x:Name="PlainScreen" Width="542" Visibility="Collapsed">
-      <StackPanel Margin="28,30,28,32">
-        <Image x:Name="PlainLogo" Height="120" Margin="0,0,0,14"/>
-        <TextBlock x:Name="PlainTitle" Style="{StaticResource Title}" HorizontalAlignment="Center"/>
-        <StackPanel x:Name="NameLine" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,-6">
-          <Ellipse Width="9" Height="9" Fill="#7ED320" Margin="0,2,8,0" VerticalAlignment="Center"/>
-          <TextBlock x:Name="BotName" FontWeight="SemiBold"/>
-        </StackPanel>
-        <TextBlock x:Name="PlainText" Style="{StaticResource Center}"/>
-        <ProgressBar x:Name="Progress" IsIndeterminate="True" Height="6" Width="220" Margin="0,22,0,6" Background="#04204F" Foreground="#7FDBFF" BorderThickness="0"/>
-        <Button x:Name="PlainButton" Style="{StaticResource White}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
-        <CheckBox x:Name="AutoStart" Style="{StaticResource Tick}" Content="Запускать вместе с Windows" HorizontalAlignment="Center" Margin="0,20,0,0"/>
-      </StackPanel>
-    </StackPanel>
-  </StackPanel>
+          <StackPanel x:Name="PlainScreen" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="PlainTitle" Style="{StaticResource Title}"/>
+            <Border x:Name="NameLine" Background="#0A4DAE" CornerRadius="12" Padding="14,8" HorizontalAlignment="Left" Margin="0,16,0,0"><StackPanel Orientation="Horizontal">
+              <Rectangle Width="10" Height="10" Fill="#2FE0A5" Margin="0,1,10,0" VerticalAlignment="Center"/><TextBlock x:Name="BotName" FontWeight="Bold"/>
+            </StackPanel></Border>
+            <TextBlock x:Name="PlainText" Style="{StaticResource Lead}"/>
+            <StackPanel x:Name="CodeLine" Margin="0,22,0,0">
+              <TextBlock Style="{StaticResource Lead}" Margin="0,0,0,10" Text="Бот попросит код, отправь ему эти цифры"/>
+              <StackPanel Orientation="Horizontal">
+                <ItemsControl x:Name="Digits" Focusable="False">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate><DataTemplate>
+                    <Border Width="58" Height="74" Margin="0,0,8,0" CornerRadius="14" Background="#04204F">
+                      <TextBlock Text="{Binding Mode=OneWay}" FontFamily="pack://application:,,,/ModuleFunPay;component/font/#MFP Display" FontSize="52" Foreground="#7FDBFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                  </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="CopyCode" Style="{StaticResource Blue}" MinWidth="134" Margin="6,0,0,0" Content="Скопировать"/>
+              </StackPanel>
+            </StackPanel>
+            <DockPanel x:Name="Progress" Margin="0,30,0,0">
+              <TextBlock x:Name="Percent" DockPanel.Dock="Right" FontFamily="pack://application:,,,/ModuleFunPay;component/font/#MFP Display" FontSize="46" LineHeight="40" LineStackingStrategy="BlockLineHeight" MinWidth="78" TextAlignment="Right" VerticalAlignment="Center"/>
+              <UniformGrid x:Name="Blocks" Rows="1" Height="30" VerticalAlignment="Center" Margin="-2,0"/>
+            </DockPanel>
+            <Button x:Name="PlainButton" Style="{StaticResource White}" MinWidth="200" HorizontalAlignment="Left" Margin="0,28,0,0"/>
+            <Border x:Name="StartLine" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,30,0,0" Padding="0,20,0,0">
+              <CheckBox x:Name="AutoStart" Style="{StaticResource Tick}" Content="Запускать вместе с Windows"/>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

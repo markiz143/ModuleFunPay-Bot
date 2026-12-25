@@ -19,33 +19,35 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shell;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("ModuleFunPay")]
 [assembly: AssemblyProduct("ModuleFunPay")]
 
 static class Program
 {
-    const int StopSeconds = 60;
+    const int StopSeconds = 60, Blocks = 20, FrameHeight = 388, LoopMilliseconds = 3000;
     const string Name = "ModuleFunPay", RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string RemoveKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModuleFunPay";
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Home = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", Name) + "\\";
     static readonly string Me = Path.Combine(Root, "Запуск.exe");
+    static readonly Brush Green = Color("#2FE0A5"), Dark = Color("#0A2E6E");
     static Window window;
     static Process bot;
     static StreamWriter answers;
     static Mutex one;
-    static string link, shown;
-
-    [DllImport("dwmapi.dll")]
-    static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+    static string link, code, shown;
+    static readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Render);
+    static WriteableBitmap picture;
+    static byte[] rows;
+    static int tick, count, step = -1;
 
     static T Get<T>(string name) where T : class { return (T)window.FindName(name); }
 
@@ -84,27 +86,20 @@ static class Program
         var app = new Application();
         window = (Window)XamlReader.Load(Resource("window.xaml"));
         var logo = BitmapFrame.Create(Resource("logo.png"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-        foreach (var name in new[] { "SmallLogo", "TokenLogo", "ProxyLogo", "PlainLogo" })
-        {
-            var image = Get<Image>(name);
-            image.Source = logo;
-            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-        }
+        Get<Image>("SmallLogo").Source = logo;
+        foreach (var name in new[] { "SmallLogo", "Picture" }) RenderOptions.SetBitmapScalingMode(Get<Image>(name), BitmapScalingMode.HighQuality);
+        for (int i = 0; i < Blocks; i++) Get<Panel>("Blocks").Children.Add(new Rectangle { Margin = new Thickness(2, 0, 2, 0) });
         window.Icon = BitmapFrame.Create(Resource("icon.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-        WindowChrome.SetWindowChrome(window, new WindowChrome
-        {
-            CaptionHeight = 38, ResizeBorderThickness = new Thickness(0), GlassFrameThickness = new Thickness(0, 0, 0, 1), UseAeroCaptionButtons = false
-        });
-        window.SourceInitialized += delegate
-        {
-            int round = 2;
-            DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 33, ref round, 4);
-        };
+        Get<Border>("Frame").MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Activated += delegate { Move(); };
+        window.StateChanged += delegate { Move(); };
+        timer.Tick += delegate { Tick(); };
 
         Click("Close", delegate { window.Close(); });
         Click("Minimize", delegate { window.WindowState = WindowState.Minimized; });
         Click("OpenFather", delegate { Open("https://t.me/BotFather"); });
-        Click("CopyCommand", delegate { Copy("/newbot"); });
+        Click("CopyCommand", delegate { Copy("/newbot", "CopyCommand"); });
+        Click("CopyCode", delegate { Copy(code, "CopyCode"); });
         Click("PasteToken", delegate { Paste(Get<TextBox>("Token")); });
         Click("SendToken", delegate { Answer("Token", "SendToken"); });
         Click("SendProxy", delegate { Answer("Proxy", "SendProxy"); });
@@ -124,12 +119,14 @@ static class Program
 
         if (installer)
         {
+            step = 0;
             Plain("install", "Устанавливаю бота", "Это займёт до минуты");
             new Thread(Install) { IsBackground = true }.Start();
         }
         else
         {
             if (Array.IndexOf(options, "--minimized") >= 0) window.WindowState = WindowState.Minimized;
+            if (!File.Exists(Path.Combine(Root, @"data\settings.json"))) step = 0;
             Plain("wait", "Запускаю бота", "Это займёт до минуты");
             Start();
         }
@@ -200,6 +197,9 @@ static class Program
         catch (Exception) { return; }
         if (message == null) return;
         string screen = Text(message, "screen"), text = Text(message, "text");
+        if (screen == "token" || screen == "owner") step = 1;
+        else if (screen == "wait" && step >= 1) step = 2;
+        else if (screen == "work" && step >= 0) step = 3;
         if (screen == "token") Ask(screen, "TokenScreen", "Token", "SendToken", "TokenError", text);
         else if (screen == "proxy") Ask(screen, "ProxyScreen", "Proxy", "SendProxy", "ProxyError", text);
         else if (screen == "wait") Plain(screen, "Запускаю бота", text);
@@ -208,11 +208,13 @@ static class Program
         {
             link = Text(message, "link");
             Get<TextBlock>("BotName").Text = "@" + Text(message, "name");
-            if (screen == "owner") Plain(screen, "Остался один шаг", "Открой своего бота и нажми «Старт». Если он попросит код, отправь " + Text(message, "code"));
+            code = Text(message, "code");
+            Get<ItemsControl>("Digits").ItemsSource = code.Select(digit => digit.ToString()).ToList();
+            if (screen == "owner") Plain(screen, "Остался один шаг", "Открой своего бота и нажми «Старт»");
             else
             {
                 FirstAutoStart();
-                Plain(screen, "Бот работает", "Не закрывай это окно, иначе бот остановится");
+                Plain(screen, "Бот работает", "Не закрывай это окно, иначе бот остановится. Свернуть можно");
             }
         }
     }
@@ -233,16 +235,94 @@ static class Program
         bool other = shown != screen;
         shown = screen;
         foreach (var name in new[] { "TokenScreen", "ProxyScreen", "PlainScreen" }) Visible(name, name == panel);
+        Visible("Chat", panel == "TokenScreen");
+        Visible("Glow", panel != "TokenScreen");
+        Visible("Picture", panel != "TokenScreen");
+        Visible("Track", step >= 0 && screen != "proxy" && screen != "error");
+        for (int i = 0; i < 3; i++)
+        {
+            var mark = Get<Rectangle>("Step" + i);
+            mark.Fill = i < step ? Green : i == step ? Brushes.White : null;
+            mark.Stroke = i > step ? Color("#8CC4F5") : null;
+        }
         if (!other) return;
-        var all = Get<StackPanel>("All");
-        all.LayoutTransform = Transform.Identity;
-        all.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        double scale = Math.Min(1, Math.Min((SystemParameters.WorkArea.Height - 30) / (all.DesiredSize.Height + 30), (SystemParameters.WorkArea.Width - 30) / all.DesiredSize.Width));
-        all.LayoutTransform = new ScaleTransform(scale, scale);
-        window.UpdateLayout();
-        window.Left = SystemParameters.WorkArea.Left + (SystemParameters.WorkArea.Width - window.ActualWidth) / 2;
-        window.Top = SystemParameters.WorkArea.Top + (SystemParameters.WorkArea.Height - window.ActualHeight) / 2;
+        Load(panel == "TokenScreen" ? null : screen == "proxy" ? "error" : screen);
+        Fit();
+        Move();
     }
+
+    static void Fit()
+    {
+        var area = SystemParameters.WorkArea;
+        var all = Get<FrameworkElement>("All");
+        double width = Get<Border>("Frame").Width + 60, height = Get<Border>("Frame").Height + 60;
+        double scale = Math.Min(1, Math.Min(area.Width / width, area.Height / height));
+        var old = all.LayoutTransform as ScaleTransform;
+        if (old != null && old.ScaleX == scale) return;
+        all.LayoutTransform = new ScaleTransform(scale, scale);
+        foreach (var name in new[] { "Shadow", "Sky" }) Get<Border>(name).CacheMode = new BitmapCache(scale * Dpi());
+        window.Left = area.Left + (area.Width - width * scale) / 2;
+        window.Top = area.Top + (area.Height - height * scale) / 2;
+    }
+
+    static double Dpi()
+    {
+        using (var key = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop\WindowMetrics"))
+            return Math.Max(1, (key == null ? null : key.GetValue("AppliedDPI") as int?).GetValueOrDefault(96) / 96.0);
+    }
+
+    // В картинке кадры сложены строками: первая строка всех кадров, потом вторая строка всех кадров.
+    static void Load(string name)
+    {
+        picture = null;
+        rows = null;
+        if (name == null) return;
+        var sheet = new PngBitmapDecoder(Resource(name + ".png"), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+        count = sheet.PixelHeight / FrameHeight;
+        rows = new byte[sheet.PixelWidth * sheet.PixelHeight];
+        sheet.CopyPixels(rows, sheet.PixelWidth, 0);
+        picture = new WriteableBitmap(sheet.PixelWidth, FrameHeight, 96, 96, PixelFormats.Indexed8, sheet.Palette);
+        Get<Image>("Picture").Source = picture;
+        Draw(0);
+        GC.Collect();
+    }
+
+    static void Draw(int frame)
+    {
+        int width = picture.PixelWidth;
+        picture.WritePixels(new Int32Rect(0, 0, width, FrameHeight), rows, width * count, frame * width);
+    }
+
+    static bool Busy() { return shown == "install" || shown == "wait"; }
+
+    static void Move()
+    {
+        tick = 0;
+        timer.IsEnabled = picture != null && window.WindowState != WindowState.Minimized;
+        if (timer.IsEnabled) timer.Interval = TimeSpan.FromMilliseconds(LoopMilliseconds / count);
+    }
+
+    static void Tick()
+    {
+        tick++;
+        Draw(tick % count);
+        if (shown == "wait") Light(block => (block - tick / 3 % Blocks + Blocks) % Blocks < 5);
+        if (!Busy() && tick == 2 * count) timer.Stop();
+    }
+
+    static void Light(Func<int, bool> on)
+    {
+        var blocks = Get<Panel>("Blocks").Children;
+        for (int i = 0; i < Blocks; i++) ((Rectangle)blocks[i]).Fill = on(i) ? Green : Dark;
+    }
+
+    static void Part(int part)
+    {
+        Get<TextBlock>("Percent").Text = part + "%";
+        Light(block => block < part * Blocks / 100);
+    }
+
+    static Brush Color(string color) { return (Brush)new BrushConverter().ConvertFromString(color); }
 
     static void Ask(string screen, string panel, string field, string button, string error, string text)
     {
@@ -261,9 +341,11 @@ static class Program
         Get<Button>("PlainButton").Content = screen == "error" ? "Закрыть" : "Открыть бота";
         Visible("PlainButton", screen != "wait" && screen != "install");
         Visible("Progress", screen == "wait" || screen == "install");
-        Visible("AutoStart", screen == "work");
-        Get<ProgressBar>("Progress").IsIndeterminate = screen == "wait";
+        Visible("Percent", screen == "install");
+        Visible("StartLine", screen == "work");
         Visible("NameLine", screen == "work");
+        Visible("CodeLine", screen == "owner");
+        if (shown != screen) Part(0);
         Switch(screen, "PlainScreen");
     }
 
@@ -324,7 +406,7 @@ static class Program
                         Write(entry, target);
                         int part = Interlocked.Increment(ref done) * 100 / count;
                         if (Interlocked.Exchange(ref shownPart, part) == part) continue;
-                        window.Dispatcher.BeginInvoke(new Action(delegate { Get<ProgressBar>("Progress").Value = part; }));
+                        window.Dispatcher.BeginInvoke(new Action(delegate { Part(part); }));
                     }
                 }
             }
@@ -506,18 +588,18 @@ static class Program
     static void Open(string address)
     {
         if (address == null || !address.StartsWith("https://t.me/")) return;
-        try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); } catch (Exception) { Copy(address); }
+        try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); } catch (Exception) { Copy(address, null); }
     }
 
-    static void Copy(string text)
+    static void Copy(string text, string name)
     {
         try { Clipboard.SetDataObject(text, true); } catch (ExternalException) { return; }
-        if (text != "/newbot") return;
-        var button = Get<Button>("CopyCommand");
+        if (name == null) return;
+        var button = Get<Button>(name);
         button.Content = "Готово";
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        timer.Tick += delegate { button.Content = "Скопировать"; timer.Stop(); };
-        timer.Start();
+        var back = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        back.Tick += delegate { button.Content = "Скопировать"; back.Stop(); };
+        back.Start();
     }
 
     static void Paste(TextBox field)

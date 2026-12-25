@@ -99,7 +99,7 @@ class Terminal(Window):
     def show(screen: str, **values: str) -> None:
         if screen == "owner":
             print(f"\n\033[1mОстался один шаг.\033[0m Открой своего бота и нажми «Старт»:\n\n  \033[96m{values['link']}\033[0m\n\n"
-                  f"Если бот попросит код, отправь ему:  \033[1m{values['code']}\033[0m\n", flush=True)
+                  f"Бот попросит код, отправь ему эти цифры:  \033[1m{values['code']}\033[0m\n", flush=True)
 
     def ask(self, screen: str, text: str) -> str:
         if text:
