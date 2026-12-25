@@ -306,9 +306,11 @@ async def _fetch(licence: dict[str, Any], *, everything: bool) -> Report:
 async def _line(session: aiohttp.ClientSession, licence: dict[str, Any] | None, news: asyncio.Event) -> None:
     global _open_line
     from bot import __version__
+    from bot.config import config
 
     if licence is None:
-        server, hello = _server(core_update.site()), {"body": json.dumps({"core": __version__})}
+        body = {"core": __version__, **({"owner": config.ADMIN_IDS[0]} if config.ADMIN_IDS else {})}
+        server, hello = _server(core_update.site()), {"body": json.dumps(body)}
     else:
         sign = Ed25519PrivateKey.from_private_bytes(_show(licence["sign_key"]))
         raw = json.dumps({"install": licence["install"], "mark": _lease(licence).get("mark", ""), "core": __version__})

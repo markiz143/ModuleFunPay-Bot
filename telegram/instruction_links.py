@@ -12,7 +12,7 @@ INSTRUCTION_LINKS: dict[str, str] = {
     'review_chat': 'https://telegra.ph/Avtootvet-na-otzyv-v-chat-10-31',
     'review_replies': 'https://telegra.ph/Avtootvety-na-otzyvy-10-31',
     'seller_status': 'https://telegra.ph/Status-prodavca-10-31',
-    'vacation': 'https://telegra.ph/Rezhim-otpuska-10-31',
+    'vacation': 'https://telegra.ph/Rezhim-otpuska-12-25',
     'welcome': 'https://telegra.ph/Privetstvennoe-soobshchenie-10-31',
 }
 
@@ -32,7 +32,7 @@ INSTRUCTION_LINKS_BY_LANG: dict[str, dict[str, str]] = {
         'review_chat': 'https://telegra.ph/Auto-reply-to-a-review-in-chat-11-16',
         'review_replies': 'https://telegra.ph/Auto-replies-to-reviews-11-16',
         'seller_status': 'https://telegra.ph/Seller-status-11-16',
-        'vacation': 'https://telegra.ph/Vacation-mode-11-16',
+        'vacation': 'https://telegra.ph/Vacation-mode-12-25',
         'welcome': 'https://telegra.ph/Welcome-message-11-16',
     },
     'uk': {
@@ -49,7 +49,7 @@ INSTRUCTION_LINKS_BY_LANG: dict[str, dict[str, str]] = {
         'review_chat': 'https://telegra.ph/Avtovіdpovіd-na-vіdguk-u-chat-11-16',
         'review_replies': 'https://telegra.ph/Avtovіdpovіdі-na-vіdguki-11-16',
         'seller_status': 'https://telegra.ph/Status-prodavcya-11-16',
-        'vacation': 'https://telegra.ph/Rezhim-vіdpustki-11-16',
+        'vacation': 'https://telegra.ph/Rezhim-vіdpustki-12-25',
         'welcome': 'https://telegra.ph/Vіtalne-povіdomlennya-11-16',
     },
 }
