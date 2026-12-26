@@ -660,11 +660,12 @@ async def handle_lot_delete_ask(callback: CallbackQuery, bot: Bot, state: FSMCon
         return
     account_id, lot_id, page = int(parts[2]), int(parts[3]), int(parts[4])
     await state.set_state(None)
+    body = "Вы действительно хотите удалить лот? Это действие необратимо."
+    goods = await SettingsService.get_products_count(account_id, lot_id)
+    if goods:
+        body += f"\n\n📦 Товары автовыдачи тоже удалятся: <code>{goods} шт.</code>"
     await callback.message.edit_text(
-        settings_screen(
-            "🗑 <b>Удалить лот?</b>",
-            "Вы действительно хотите удалить лот? Это действие необратимо.",
-        ),
+        settings_screen("🗑 <b>Удалить лот?</b>", body),
         reply_markup=LotsKeyboards.lot_delete_confirm(account_id, lot_id, page),
     )
     await callback.answer()
@@ -699,8 +700,12 @@ async def handle_lot_delete(callback: CallbackQuery, bot: Bot, state: FSMContext
         )
         await callback.answer()
         return
-    from services import lots_inventory
+    from services import lots_bulk, lots_inventory
 
+    try:
+        await asyncio.to_thread(lots_bulk.cleanup_deleted_lots, account_id, [lot_id])
+    except Exception:
+        logger.exception("[%s] cleanup after deleting lot %s failed", account_id, lot_id)
     lots_inventory.forget_lot(account_id, lot_id)
     cached_lots = _get_cached_lots(account_id, include_expired=True)
     if cached_lots is not None:

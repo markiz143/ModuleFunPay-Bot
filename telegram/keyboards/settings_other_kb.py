@@ -265,7 +265,7 @@ class OtherKeyboards:
             else f"{cooldown} ч"
         )
         builder.button(
-            text=f"⏱ Колдаун: {cooldown_label}",
+            text=f"⏱ Перерыв: {cooldown_label}",
             callback_data=f"{OtherKeyboards.PREFIX_VACATION}:cooldown:{account_id}",
         )
         builder.button(

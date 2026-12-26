@@ -194,6 +194,7 @@ af_message_template_clear_confirm = (
 )
 af_notification_error = "❌ Ошибка возврата"
 af_pending_notice = "⏳ Авто-возврат запланирован через {delay}"
+af_pending_now = "⏳ Выполняется автовозврат"
 
 rm_template_btn = "📝 Шаблон сообщения"
 rm_min_age_btn = "⏰ Мин. возраст: {age}"

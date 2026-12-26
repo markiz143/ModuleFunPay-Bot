@@ -1331,7 +1331,7 @@ async def _show_welcome_cooldown(callback: CallbackQuery, bot: Bot, state: FSMCo
     settings = await SettingsService.get_or_create_settings(account_id)
     current = getattr(settings, "welcome_cooldown_hours", 0) or 0
     await callback.message.edit_text(
-        settings_text("⏱️ Cooldown"),
+        settings_text("⏱️ Перерыв"),
         reply_markup=MessagesKeyboards.welcome_cooldown(
             account_id,
             current,
@@ -1351,7 +1351,7 @@ async def _set_welcome_cooldown(callback: CallbackQuery, bot: Bot, state: FSMCon
     await SettingsService.update_setting(account_id, "welcome_cooldown_hours_max", None)
     s = get_strings(callback.from_user.id)
     await callback.message.edit_text(
-        settings_text("⏱️ Cooldown"),
+        settings_text("⏱️ Перерыв"),
         reply_markup=MessagesKeyboards.welcome_cooldown(account_id, hours, None, s=s),
     )
     await callback.answer()
@@ -1410,12 +1410,12 @@ async def _process_welcome_cooldown_custom(message: Message, bot: Bot, state: FS
     await state.clear()
     s = get_strings(user_id)
     if await _edit_prompt(
-        bot, message, prompt_msg_id, settings_text("⏱️ Cooldown"),
+        bot, message, prompt_msg_id, settings_text("⏱️ Перерыв"),
         MessagesKeyboards.welcome_cooldown(account_id, hours, None, s=s),
     ):
         return
     await bot.send_message(
-        user_id, settings_text("⏱️ Cooldown"),
+        user_id, settings_text("⏱️ Перерыв"),
         reply_markup=MessagesKeyboards.welcome_cooldown(account_id, hours, None, s=s),
     )
 
@@ -1460,7 +1460,7 @@ async def _process_welcome_cooldown_random(message: Message, bot: Bot, state: FS
     await SettingsService.update_setting(account_id, "welcome_cooldown_hours_max", end)
     await state.clear()
     await _edit_prompt(
-        bot, message, prompt_msg_id, settings_text("⏱️ Cooldown"),
+        bot, message, prompt_msg_id, settings_text("⏱️ Перерыв"),
         MessagesKeyboards.welcome_cooldown(
             account_id, start, end, s=get_strings(user_id)
         ),
@@ -3183,7 +3183,7 @@ async def _show_offline_cooldown(callback: CallbackQuery, bot: Bot, state: FSMCo
     settings = await SettingsService.get_or_create_settings(account_id)
     current = getattr(settings, "offline_cooldown_hours", 0) or 0
     await callback.message.edit_text(
-        settings_text("⏱️ Cooldown"),
+        settings_text("⏱️ Перерыв"),
         reply_markup=MessagesKeyboards.offline_cooldown(
             account_id, current,
             getattr(settings, "offline_cooldown_hours_max", None), s=s
@@ -3200,7 +3200,7 @@ async def _set_offline_cooldown(callback: CallbackQuery, bot: Bot, state: FSMCon
     await SettingsService.update_setting(account_id, "offline_cooldown_hours", hours)
     await SettingsService.update_setting(account_id, "offline_cooldown_hours_max", None)
     await callback.message.edit_text(
-        settings_text("⏱️ Cooldown"),
+        settings_text("⏱️ Перерыв"),
         reply_markup=MessagesKeyboards.offline_cooldown(
             account_id, hours, None, s=get_strings(callback.from_user.id)
         ),
@@ -3261,9 +3261,9 @@ async def _process_offline_cooldown_custom(message: Message, bot: Bot, state: FS
     await state.clear()
     s = get_strings(user_id)
     kb = MessagesKeyboards.offline_cooldown(account_id, hours, None, s=s)
-    if await _edit_prompt(bot, message, prompt_msg_id, settings_text("⏱️ Cooldown"), kb):
+    if await _edit_prompt(bot, message, prompt_msg_id, settings_text("⏱️ Перерыв"), kb):
         return
-    await bot.send_message(user_id, settings_text("⏱️ Cooldown"), reply_markup=kb)
+    await bot.send_message(user_id, settings_text("⏱️ Перерыв"), reply_markup=kb)
 
 
 async def _start_offline_cooldown_random(callback: CallbackQuery, bot: Bot, state: FSMContext):
@@ -3306,7 +3306,7 @@ async def _process_offline_cooldown_random(message: Message, bot: Bot, state: FS
     await SettingsService.update_setting(account_id, "offline_cooldown_hours_max", end)
     await state.clear()
     await _edit_prompt(
-        bot, message, prompt_msg_id, settings_text("⏱️ Cooldown"),
+        bot, message, prompt_msg_id, settings_text("⏱️ Перерыв"),
         MessagesKeyboards.offline_cooldown(
             account_id, start, end, s=get_strings(user_id)
         ),

@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from database.session import get_session_sync
 from database.models import AccountSettings, WithdrawalLog
+from workers.notification_formatter import funpay_profile_ref
 from services.encryption_service import get_encryption_service
 from services.async_runtime import sleep_or_stop
 from services.redis_locks import redis_lock_async
@@ -523,7 +524,7 @@ def _send_success_notification(
         f"{receive_line}"
         f"💸 Комиссия: <code>{commission:.0f} ₽</code>\n"
         f"💳 Способ: <code>{method_display}</code>\n"
-        f'📱 Аккаунт: <a href="https://funpay.com/users/{username}">{username}</a>'
+        f'📱 Аккаунт: <a href="https://funpay.com/users/{funpay_profile_ref(username)}">{username}</a>'
     )
     text_brief = (
         f"✅ Автовывод выполнен! • "
@@ -536,14 +537,14 @@ def _send_success_notification(
 def _send_error_notification(bot, user_id: int, account_id: int, username: str, error: str):
     text_detailed = (
         f"❌ <b>Ошибка автовывода!</b>\n\n"
-        f'📱 Аккаунт: <a href="https://funpay.com/users/{username}">{username}</a>\n'
+        f'📱 Аккаунт: <a href="https://funpay.com/users/{funpay_profile_ref(username)}">{username}</a>\n'
         f"⚠️ Ошибка: <code>{error}</code>\n\n"
         f"{section_separator('Ошибка вывода')}\n\n"
         f"Проверьте настройки вывода в разделе <b>Финансы</b>."
     )
     text_brief = (
         f'❌ Ошибка автовывода! • '
-        f'<a href="https://funpay.com/users/{username}">{username}</a>'
+        f'<a href="https://funpay.com/users/{funpay_profile_ref(username)}">{username}</a>'
     )
     send_notification(bot, user_id, account_id, "auto_withdrawal",
                       text_detailed, text_brief, None, None)

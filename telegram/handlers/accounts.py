@@ -198,8 +198,8 @@ async def handle_golden_key_input(message: Message, bot: Bot, state: FSMContext)
 
 
 @router.message(AccountSG.waiting_proxy)
-async def handle_proxy_input(message: Message, bot: Bot, state: FSMContext):
-    await _process_proxy(message, bot, state)
+async def handle_proxy_input(message: Message, bot: Bot, state: FSMContext, **kwargs):
+    await _process_proxy(message, bot, state, kwargs.get("worker_manager"))
 
 
 @router.message(AccountSG.waiting_new_golden_key)
@@ -427,6 +427,9 @@ async def _show_account_card(
     from datetime import timedelta, timezone
     tz_moscow = timezone(timedelta(hours=3))
 
+    def _as_utc(value):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
     if account.created_at:
         created_local = account.created_at.replace(tzinfo=timezone.utc).astimezone(tz_moscow)
         created_date = created_local.strftime("%d.%m.%Y %H:%M")
@@ -434,7 +437,7 @@ async def _show_account_card(
         created_date = "—"
 
     if account.last_checked_at:
-        checked_local = account.last_checked_at.replace(tzinfo=timezone.utc).astimezone(tz_moscow)
+        checked_local = _as_utc(account.last_checked_at).astimezone(tz_moscow)
         last_checked = checked_local.strftime("%d.%m.%Y %H:%M")
     else:
         last_checked = s.delay_none

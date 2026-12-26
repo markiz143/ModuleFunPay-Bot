@@ -16,8 +16,29 @@ def _get_s(user_id=None):
     return ru
 
 
+_profile_ids: dict[str, int] = {}
+
+
+def funpay_profile_ref(username: str) -> int | str:
+    # FunPay открывает профиль только по номеру, по нику отвечает 404.
+    if username in _profile_ids:
+        return _profile_ids[username]
+    try:
+        from database.models import FunPayAccount
+        from database.session import get_session_sync
+
+        with get_session_sync() as session:
+            row = session.query(FunPayAccount.funpay_user_id).filter_by(username=username).first()
+    except Exception:
+        return username
+    if not row or not row[0]:
+        return username
+    _profile_ids[username] = int(row[0])
+    return _profile_ids[username]
+
+
 def _funpay_account_url(username: str) -> str:
-    return f"https://funpay.com/users/{username}/"
+    return f"https://funpay.com/users/{funpay_profile_ref(username)}/"
 
 
 def _funpay_order_url(order_id: str) -> str:

@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 from typing import Optional
 from urllib.parse import unquote, urlsplit
@@ -224,7 +224,7 @@ class AccountService:
                     golden_key_encrypted=secret_reference,
                     proxy_encrypted=encryption.encrypt(proxy_string),
                     status=AccountStatus.ACTIVE,
-                    last_checked_at=datetime.utcnow(),
+                    last_checked_at=datetime.now(timezone.utc),
                 )
                 session.add(account)
                 await session.flush()
@@ -301,7 +301,7 @@ class AccountService:
                     account.username = verified_username
                 account.status = AccountStatus.ACTIVE
                 account.status_message = None
-                account.last_checked_at = datetime.utcnow()
+                account.last_checked_at = datetime.now(timezone.utc)
                 updated_account = account
 
                 logger.info(f"Обновлён ключ аккаунта {account.username}")
@@ -354,7 +354,7 @@ class AccountService:
                     proxy_string, telegram_id, exclude_account_id=account_id, session=session,
                 )
             account.proxy_encrypted = encryption.encrypt(proxy_string) if proxy_string else None
-            account.last_checked_at = datetime.utcnow()
+            account.last_checked_at = datetime.now(timezone.utc)
 
             logger.info(f"Обновлён прокси аккаунта {account.username}")
             return account
@@ -429,7 +429,7 @@ class AccountService:
                 account.status_message = "Аккаунт недоступен."
                 check_result["error"] = account.status_message
 
-            account.last_checked_at = datetime.utcnow()
+            account.last_checked_at = datetime.now(timezone.utc)
             await session.commit()
 
             check_result["account"] = account

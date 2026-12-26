@@ -1356,7 +1356,7 @@ class SalesKeyboards:
             delay_text = f"{delay} мин"
 
         builder.button(
-            text=f"⏱ Cooldown: {delay_text}",
+            text=f"⏱ Перерыв: {delay_text}",
             callback_data=f"{SalesKeyboards.PREFIX_RM}:delay:{account_id}",
         )
 

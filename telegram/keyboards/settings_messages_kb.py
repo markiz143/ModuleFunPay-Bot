@@ -99,7 +99,7 @@ class MessagesKeyboards:
             callback_data=f"{MessagesKeyboards.PREFIX_WM}:delay:{account_id}",
         )
         builder.button(
-            text=f"⏱️ Cooldown: {cooldown_text}",
+            text=f"⏱️ Перерыв: {cooldown_text}",
             callback_data=f"{MessagesKeyboards.PREFIX_WM}:cooldown:{account_id}",
         )
         builder.button(
@@ -583,7 +583,7 @@ class MessagesKeyboards:
                        callback_data=f"{MessagesKeyboards.PREFIX_OM}:time_end:{account_id}")
         builder.button(text=s.offline_delay_btn.format(delay=delay_text),
                        callback_data=f"{MessagesKeyboards.PREFIX_OM}:delay:{account_id}")
-        builder.button(text=f"⏱️ Cooldown: {cooldown_text}",
+        builder.button(text=f"⏱️ Перерыв: {cooldown_text}",
                        callback_data=f"{MessagesKeyboards.PREFIX_OM}:cooldown:{account_id}")
         builder.button(text=exclusive_text,
                        callback_data=f"{MessagesKeyboards.PREFIX_OM}:toggle_exclusive:{account_id}")

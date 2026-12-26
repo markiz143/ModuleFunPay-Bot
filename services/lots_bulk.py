@@ -8,7 +8,7 @@ from typing import Callable
 
 from sqlalchemy import Table, delete, update
 
-from database.models import Base
+from database.models import AutoDeliveryLotConfig, AutoDeliveryProduct, Base
 from database.session import get_session_sync
 from funpay_api.exceptions import AuthenticationError
 from plugin_platform import registry
@@ -233,4 +233,12 @@ def cleanup_deleted_lots(account_id: int, lot_ids: list[int]) -> None:
                 .where(table.c.account_id == account_id, table.c[column].in_(values))
                 .values({flag: False})
             )
+        session.execute(delete(AutoDeliveryProduct).where(
+            AutoDeliveryProduct.account_id == account_id,
+            AutoDeliveryProduct.lot_id.in_(ids),
+            AutoDeliveryProduct.is_delivered == False,  # noqa: E712
+        ))
+        session.execute(delete(AutoDeliveryLotConfig).where(
+            AutoDeliveryLotConfig.account_id == account_id, AutoDeliveryLotConfig.lot_id.in_(ids),
+        ))
         session.commit()

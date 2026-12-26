@@ -194,6 +194,7 @@ af_message_template_clear_confirm = (
 )
 af_notification_error = "❌ Refund error"
 af_pending_notice = "⏳ Auto-refund scheduled in {delay}"
+af_pending_now = "⏳ Auto-refund in progress"
 
 rm_template_btn = "📝 Message template"
 rm_min_age_btn = "⏰ Min age: {age}"

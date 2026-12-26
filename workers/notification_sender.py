@@ -115,9 +115,9 @@ def _add_account_reference(text: str, account_name: str) -> str:
 
 def _remove_single_account_reference(text: str, account_name: str, event_type: str) -> str:
     escaped_name = html.escape(account_name, quote=False)
-    account_url = f"https://funpay.com/users/{account_name}"
+    account_url = r"https://funpay\.com/users/[^\"/]+"
     token = (
-        rf'(?:<a href="{re.escape(account_url)}/?">(?:{re.escape(account_name)}|'
+        rf'(?:<a href="{account_url}/?">(?:{re.escape(account_name)}|'
         rf'{re.escape(escaped_name)})</a>|<code>(?:{re.escape(account_name)}|'
         rf'{re.escape(escaped_name)})</code>|{re.escape(account_name)}|'
         rf'{re.escape(escaped_name)})'

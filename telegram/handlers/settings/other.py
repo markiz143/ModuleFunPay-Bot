@@ -1179,7 +1179,7 @@ async def _show_cooldown_picker(callback: CallbackQuery, bot: Bot, account_id: i
         current, current_max = row if row else (24, None)
 
     await callback.message.edit_text(
-        settings_text("⏱ <b>Колдаун</b>"),
+        settings_text("⏱ <b>Перерыв</b>"),
         reply_markup=OtherKeyboards.vacation_cooldown_picker(
             account_id,
             current,
@@ -1197,7 +1197,7 @@ async def _set_cooldown(callback: CallbackQuery, bot: Bot, account_id: int, hour
             settings.vacation_reply_cooldown_max = None
             session.commit()
     await callback.message.edit_text(
-        settings_text("⏱ <b>Колдаун</b>"),
+        settings_text("⏱ <b>Перерыв</b>"),
         reply_markup=OtherKeyboards.vacation_cooldown_picker(
             account_id,
             hours,
@@ -1294,7 +1294,7 @@ async def _process_vacation_cooldown_input(
             session.commit()
     await state.clear()
 
-    text_msg = settings_text("⏱ <b>Колдаун</b>")
+    text_msg = settings_text("⏱ <b>Перерыв</b>")
     keyboard = OtherKeyboards.vacation_cooldown_picker(
         account_id,
         cooldown,

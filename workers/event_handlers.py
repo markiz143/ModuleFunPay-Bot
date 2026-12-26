@@ -301,6 +301,10 @@ def _apply_template_vars(template: str, variables: dict, fp_account: Account = N
     safe_vars = {name: "" for name in supported}
     safe_vars.update(all_vars)
 
+    amount = str(safe_vars["amount"])
+    if re.fullmatch(r"\d+\.0+", amount):
+        safe_vars["amount"] = amount.split(".")[0]
+
     def replace(match):
         name = match.group(1)
         if name in safe_vars:
@@ -669,6 +673,7 @@ def handle_new_order(bot, account_id: int, user_id: int, fp_account: Account, ev
         session.commit()
 
         plugin_future = None
+        plugin_order_handled = False
 
         if not skip_auto_responses:
             plugin_dispatch_started = time.monotonic()
@@ -777,7 +782,12 @@ def handle_new_order(bot, account_id: int, user_id: int, fp_account: Account, ev
 
         matched_lot_config = None
         lot_description = (event.lot_name or "").strip()
-        if lot_configs and lot_description:
+        # Лот плагина выдаёт сам плагин, его номер здесь не ищем: иначе товар уйдёт дважды.
+        if resolved_lot_id is not None and not plugin_order_handled:
+            matched_lot_config = next(
+                (lc for lc in lot_configs if int(lc.lot_id) == int(resolved_lot_id)), None,
+            )
+        if lot_configs and lot_description and not matched_lot_config:
             for lc in lot_configs:
                 if lc.lot_name and lot_description == lc.lot_name:
                     matched_lot_config = lc
@@ -2008,7 +2018,8 @@ def handle_order_status_changed(
                 quiet=skip_auto_responses,
             ))
 
-            if not skip_auto_responses and not plugin_refund:
+            auto_refunded = _is_auto_refund(session, account_id, event.order_id)
+            if not skip_auto_responses and not plugin_refund and not auto_refunded:
                 text_detailed, kb_detailed = format_refund_notification(
                     account_name=fp_account.username,
                     order_id=event.order_id,
@@ -2048,7 +2059,7 @@ def handle_order_status_changed(
                 logger.debug(f"[{account_id}] Пропуск уведомления о возврате заказа #{event.order_id} (начальная синхронизация)")
             else:
                 logger.debug(
-                    "[%s] Глобальное уведомление о возврате #%s заменено уведомлением плагина",
+                    "[%s] Общее уведомление о возврате #%s не нужно: о нём сообщил плагин или автовозврат",
                     account_id,
                     event.order_id,
                 )
@@ -2241,6 +2252,10 @@ def handle_new_feedback(
     bot, account_id: int, user_id: int, fp_account: Account, event: NewFeedbackEvent, skip_auto_responses: bool = False
 ):
     logger.info(f"[{account_id}] Новый отзыв от {event.buyer} к заказу #{event.order_id}")
+
+    if event.buyer and event.buyer == fp_account.username:
+        logger.info(f"[{account_id}] Отзыв к заказу #{event.order_id} оставил сам аккаунт, пропускаем")
+        return
 
     with get_session_sync() as session:
         settings = session.query(AccountSettings).filter_by(account_id=account_id).first()
@@ -2644,6 +2659,22 @@ def _escape_html(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def _is_auto_refund(session, account_id: int, order_id: str) -> bool:
+    from database.models import AutoRefundLog, PendingAutoRefund
+
+    if session.query(AutoRefundLog.id).filter_by(
+        account_id=account_id, order_id=order_id, refund_status="success",
+    ).first():
+        return True
+    # Воркер сохраняет итог после запроса к FunPay, событие может прийти раньше.
+    return session.query(PendingAutoRefund.id).filter(
+        PendingAutoRefund.account_id == account_id,
+        PendingAutoRefund.order_id == order_id,
+        PendingAutoRefund.status == "pending",
+        PendingAutoRefund.scheduled_at <= datetime.now(timezone.utc),
+    ).first() is not None
+
+
 def _handle_auto_refund(bot, account_id, user_id, fp_account, settings, event, stars, order_details, chat_id, session):
     from database.models import PendingAutoRefund, AutoRefundLog
     from workers.notification_formatter import format_auto_refund_notification
@@ -2733,8 +2764,11 @@ def _handle_auto_refund(bot, account_id, user_id, fp_account, settings, event, s
             try:
                 from telegram.locales import get_strings as _get_loc_strings
                 s = _get_loc_strings(user_id)
-                delay_str = f"{delay_seconds} сек"
-                notice_text = s.af_pending_notice.format(delay=delay_str)
+                notice_text = (
+                    s.af_pending_notice.format(delay=f"{delay_seconds} сек")
+                    if delay_seconds
+                    else s.af_pending_now
+                )
                 stars_display = "⭐" * stars
                 text = (
                     f"🔄 {notice_text}\n\n"

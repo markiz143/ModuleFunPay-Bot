@@ -1588,12 +1588,11 @@ async def _show_order_detail(
         lot_url = f"https://funpay.com/lots/offer?id={order['lot_id']}"
     title_link = f'<a href="{escape(str(order_url), quote=True)}">{escape(lot_name)}</a>'
     buyer = str(order.get("buyer", "") or "")
-    buyer_link = (
-        f'<a href="https://funpay.com/users/{escape(buyer)}/">'
-        f"{escape(buyer)}</a>"
-        if buyer
-        else "—"
-    )
+    buyer_id = order.get("buyer_id")
+    if buyer and buyer_id:
+        buyer_link = f'<a href="https://funpay.com/users/{int(buyer_id)}/">{escape(buyer)}</a>'
+    else:
+        buyer_link = escape(buyer) or "—"
     order_link = (
         f'<a href="{order_url}">#{escape(order.get("order_id", order_id))}</a>'
     )
@@ -2439,6 +2438,15 @@ async def _show_lot_detail(callback: CallbackQuery, bot: Bot, state: FSMContext)
     await callback.answer()
 
 
+def _delivery_lot_name(account_id: int, lot_id: int, lot_config) -> str:
+    placeholder = f"Лот #{lot_id}"
+    if lot_config and lot_config.lot_name not in ("", placeholder):
+        return lot_config.lot_name
+    from telegram.handlers.settings.lots_products import _cached_lot_name
+
+    return _cached_lot_name(account_id, lot_id) or placeholder
+
+
 async def _start_add_products(callback: CallbackQuery, bot: Bot, state: FSMContext):
     user_id = callback.from_user.id
     s = get_strings(user_id)
@@ -2447,7 +2455,7 @@ async def _start_add_products(callback: CallbackQuery, bot: Bot, state: FSMConte
     lot_id = int(parts[3])
 
     lot_config = await SettingsService.get_lot_delivery_config(account_id, lot_id)
-    lot_name = lot_config.lot_name if lot_config else f"Лот #{lot_id}"
+    lot_name = _delivery_lot_name(account_id, lot_id, lot_config)
 
     await state.set_state(DeliverySG.waiting_add_products)
     await state.update_data({
@@ -2733,7 +2741,7 @@ async def _toggle_lot_delivery(callback: CallbackQuery, bot: Bot, state: FSMCont
     account_id = int(parts[2])
     lot_id = int(parts[3])
     lot_config = await SettingsService.get_lot_delivery_config(account_id, lot_id)
-    lot_name = lot_config.lot_name if lot_config else f"Лот #{lot_id}"
+    lot_name = _delivery_lot_name(account_id, lot_id, lot_config)
     await SettingsService.toggle_lot_delivery(account_id, lot_id, lot_name)
     callback = callback.model_copy(update={'data': f"{SalesKeyboards.PREFIX_AD}:lot:{account_id}:{lot_id}"})
     await _show_lot_detail(callback, bot, state)
@@ -2747,7 +2755,7 @@ async def _show_delete_lot_confirm(callback: CallbackQuery, bot: Bot, state: FSM
     lot_id = int(parts[3])
 
     lot_config = await SettingsService.get_lot_delivery_config(account_id, lot_id)
-    lot_name = lot_config.lot_name if lot_config else f"Лот #{lot_id}"
+    lot_name = _delivery_lot_name(account_id, lot_id, lot_config)
     count = await SettingsService.get_products_count(account_id, lot_id)
 
     text = (
@@ -3965,6 +3973,25 @@ async def _process_sales_log_page_input(
     await renderers[prefix](synthetic_callback, bot, state)
 
 
+async def _buyer_chat_links(account_id: int, logs) -> dict[str, str]:
+    # Номера профиля в логах нет, поэтому ник ведёт в чат с покупателем.
+    from database.models import ChatLog
+
+    buyers = {log.buyer for log in logs if log.buyer}
+    if not buyers:
+        return {}
+    async with get_session() as session:
+        rows = (await session.execute(
+            select(ChatLog.chat_name, ChatLog.chat_id)
+            .where(ChatLog.account_id == account_id, ChatLog.chat_name.in_(buyers))
+            .order_by(ChatLog.id)
+        )).all()
+    return {
+        name: f'<a href="https://funpay.com/chat/?node={escape(str(chat_id))}">{escape(name)}</a>'
+        for name, chat_id in rows
+    }
+
+
 async def _show_delivery_log(callback: CallbackQuery, bot: Bot, state: FSMContext):
     from database.models import DeliveryLog
 
@@ -4015,6 +4042,8 @@ async def _show_delivery_log(callback: CallbackQuery, bot: Bot, state: FSMContex
         )
         logs = (await session.execute(logs_query)).scalars().all()
 
+    buyer_links = await _buyer_chat_links(account_id, logs)
+
     def _delivery_block(log, time_text: str) -> str:
         success = log.status == "success"
         lines = [
@@ -4041,7 +4070,7 @@ async def _show_delivery_log(callback: CallbackQuery, bot: Bot, state: FSMContex
         buyer = escape(log.buyer)
         lines.extend([
             f"· Лот: {lot_link}",
-            f'· Покупатель: <a href="https://funpay.com/users/{buyer}/">{buyer}</a>',
+            f"· Покупатель: {buyer_links.get(log.buyer, buyer)}",
         ])
         items_count = int(getattr(log, "items_count", 0) or 0)
         if items_count:
@@ -4808,15 +4837,15 @@ async def _show_review_log(
             .all()
         )
 
+    buyer_links = await _buyer_chat_links(account_id, logs)
+
     def _review_block(log, time_text: str) -> str:
         order_id = escape(log.order_id)
         buyer = escape(log.buyer)
         order_link = (
             f'<a href="https://funpay.com/orders/{order_id}/">#{order_id}</a>'
         )
-        buyer_link = (
-            f'<a href="https://funpay.com/users/{buyer}/">{buyer}</a>'
-        )
+        buyer_link = buyer_links.get(log.buyer, buyer)
         success = log.status == "success"
         lines = [
             (
@@ -4927,15 +4956,15 @@ async def _show_reminder_log(
             .all()
         )
 
+    buyer_links = await _buyer_chat_links(account_id, logs)
+
     def _reminder_block(log, time_text: str) -> str:
         order_id = escape(log.order_id)
         buyer = escape(log.buyer)
         order_link = (
             f'<a href="https://funpay.com/orders/{order_id}/">#{order_id}</a>'
         )
-        buyer_link = (
-            f'<a href="https://funpay.com/users/{buyer}/">{buyer}</a>'
-        )
+        buyer_link = buyer_links.get(log.buyer, buyer)
         kind = "автоматически" if log.reminder_type == "auto" else "вручную"
         success = getattr(log, "status", "success") == "success"
         lines = [
@@ -5682,6 +5711,8 @@ async def _show_auto_refund_log(callback: CallbackQuery, bot: Bot, state: FSMCon
         )
         logs = result.scalars().all()
 
+    buyer_links = await _buyer_chat_links(account_id, logs)
+
     def _refund_block(log, time_text: str) -> str:
         success = log.refund_status == "success"
         order_id = escape(log.order_id)
@@ -5707,10 +5738,7 @@ async def _show_auto_refund_log(callback: CallbackQuery, bot: Bot, state: FSMCon
                 f'· Заказ: <a href="https://funpay.com/orders/{order_id}/">'
                 f"#{order_id}</a>"
             ),
-            (
-                f'· Покупатель: <a href="https://funpay.com/users/{buyer}/">'
-                f"{buyer}</a>"
-            ),
+            f"· Покупатель: {buyer_links.get(log.buyer, buyer)}",
             f"· Лот: {lot_link}",
             f"· Оценка: {'⭐' * max(1, min(5, log.stars))}",
             f"· Возвращено: <code>{amount_str} ₽</code>",
@@ -6020,7 +6048,7 @@ async def _show_reminder_delay(callback: CallbackQuery, bot: Bot, state: FSMCont
     account_id = int(callback.data.split(":")[-1])
     settings = await SettingsService.get_or_create_settings(account_id)
     await callback.message.edit_text(
-        settings_text("⏱️ <b>Cooldown</b>"),
+        settings_text("⏱️ <b>Перерыв</b>"),
         reply_markup=SalesKeyboards.reminder_delay_select(
             account_id,
             settings.reminder_delay,
@@ -6054,7 +6082,7 @@ async def _start_reminder_delay_custom(callback: CallbackQuery, bot: Bot, state:
     })
 
     await callback.message.edit_text(
-        settings_text("⏱️ <b>Свой Cooldown</b>"),
+        settings_text("⏱️ <b>Свой перерыв</b>"),
         reply_markup=SalesKeyboards.reminder_delay_cancel(account_id, s=s),
         parse_mode="HTML",
     )
@@ -6100,7 +6128,7 @@ async def _process_reminder_delay_custom(message: Message, bot: Bot, state: FSMC
     await SettingsService.update_setting(account_id, "reminder_delay", minutes)
     await state.clear()
 
-    text = settings_text("⏱️ <b>Cooldown</b>")
+    text = settings_text("⏱️ <b>Перерыв</b>")
     keyboard = SalesKeyboards.reminder_delay_select(account_id, minutes, s=s)
     if prompt_msg_id:
         await bot.edit_message_text(

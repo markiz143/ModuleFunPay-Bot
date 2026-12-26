@@ -140,6 +140,11 @@ def _check_daily_report(
                 time.min,
                 tzinfo=account_timezone,
             ).astimezone(timezone.utc)
+            try:
+                fp_account.get()
+                balance = float(fp_account.total_balance or 0)
+            except Exception as error:
+                logger.warning("[%s] Баланс для отчёта не обновлён: %s", account_id, type(error).__name__)
             stats = collect_daily_report_stats(
                 session,
                 account_id,
