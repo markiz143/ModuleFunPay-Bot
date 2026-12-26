@@ -56,6 +56,9 @@ async def _await_connection_check(
         return await asyncio.wait_for(check, timeout=deadline)
     except asyncio.TimeoutError:
         return {"success": False, "error_code": "validation_timeout"}
+    except Exception as error:  # the screen shows ⏳ and must not stay so
+        logger.error("Проверка подключения прервалась: %s", type(error).__name__)
+        return {"success": False, "error_code": "funpay_response"}
 
 
 def _add_account_key_prompt() -> str:

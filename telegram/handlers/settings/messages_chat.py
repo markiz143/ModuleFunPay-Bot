@@ -40,6 +40,9 @@ logger = logging.getLogger("handlers.settings.messages")
 
 router = Router()
 
+MAX_KEYWORDS = 1000
+MAX_TEMPLATE_NAME = 100  # the database column
+
 
 def _has_custom_standard_template(value: str | None, default: str, *media) -> bool:
     return (value or default) != default or any(bool(item) for item in media)
@@ -75,6 +78,13 @@ def _command_name_error(value: str) -> str | None:
     if len(normalized) > 100:
         return "Команда не должна быть длиннее 100 символов."
     return None
+
+
+async def _template_name_is_long(message: Message, name: str) -> bool:
+    if len(name) <= MAX_TEMPLATE_NAME:
+        return False
+    await message.answer(f"❌ Слишком длинное название: {len(name)} симв., можно до {MAX_TEMPLATE_NAME}. Сократите его.")
+    return True
 
 
 async def _duplicate_named_entry(
@@ -1588,6 +1598,9 @@ async def _process_rule_keywords(message: Message, bot: Bot, state: FSMContext):
         return
 
     keywords = message.text.strip()
+    if len(keywords) > MAX_KEYWORDS:
+        await message.answer(f"❌ Слишком длинный список: {len(keywords)} симв., можно до {MAX_KEYWORDS}. Сократите его.")
+        return
     if await _duplicate_named_entry(
         AutoResponderRule,
         account_id,
@@ -1746,6 +1759,9 @@ async def _process_edit_keywords(message: Message, bot: Bot, state: FSMContext):
         return
 
     keywords = message.text.strip()
+    if len(keywords) > MAX_KEYWORDS:
+        await message.answer(f"❌ Слишком длинный список: {len(keywords)} симв., можно до {MAX_KEYWORDS}. Сократите его.")
+        return
     if await _duplicate_named_entry(
         AutoResponderRule,
         account_id,
@@ -3385,6 +3401,8 @@ async def _process_template_name(message: Message, bot: Bot, state: FSMContext):
         return
 
     name = message.text.strip()
+    if await _template_name_is_long(message, name):
+        return
     if await _duplicate_named_entry(
         MessageTemplate,
         account_id,
@@ -3534,6 +3552,8 @@ async def _process_edit_template_name(message: Message, bot: Bot, state: FSMCont
         pass
 
     name = message.text.strip()
+    if await _template_name_is_long(message, name):
+        return
     if await _duplicate_named_entry(
         MessageTemplate,
         account_id,

@@ -16,6 +16,7 @@ CYRILLIC = re.compile("[А-Яа-яЁёІіЇїЄєҐґ]")
 _PLACEHOLDER = re.compile(r"\{\{|\}\}|\{(\d+)\}")
 _TAG = re.compile(r"(<[^<>]+>)")
 _EDGE_LEAD = re.compile(r"^[^\wА-Яа-яЁёІіЇїЄєҐґ<\"'«(]+")
+_BOLD_TITLE = re.compile(r"([^\w<]*)<b>([^<>]+)</b>")
 _EDGE_TRAIL = re.compile(r"[\s:.,!?…;]+$")
 _MAX_DEPTH = 4
 _SEPARATORS = re.compile(r"( · | — | – | \| | • | → |; |, )")
@@ -147,6 +148,9 @@ class Catalog:
         hit = self.exact.get(text)
         if hit is not None:
             return hit
+        title = _BOLD_TITLE.fullmatch(text)
+        if title is not None and title.group(2) in self.exact:  # a known title wins over "{0} {1}"
+            return title.group(1) + "<b>" + self.exact[title.group(2)] + "</b>"
         hit = self._template(text, depth)
         if hit is not None:
             return hit
@@ -172,7 +176,7 @@ class Catalog:
         if ": " not in text:
             return None
         key, value = text.split(": ", 1)
-        translated_key = self.exact.get(key)
+        translated_key = self.exact.get(key) if CYRILLIC.search(key) else key
         if translated_key is None:
             translated_key = self._edges(key, depth + 1)
         if translated_key is None:
@@ -229,6 +233,10 @@ class Catalog:
                 return None if inner == core[1:-1] else lead + opening + inner + closing + trail
         if not core or core == text or CYRILLIC.search(core) is None:
             return None
+        if lead and trail:  # "⬇️ Введите сумму." — the catalog keeps the full stop
+            whole = self.exact.get(core + trail) or self._template(core + trail, depth + 1)
+            if whole is not None:
+                return lead + whole
         hit = self.exact.get(core)
         if hit is None:
             hit = self._template(core, depth + 1)

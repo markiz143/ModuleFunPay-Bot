@@ -17,8 +17,8 @@ RECENT_LIMIT = 5
 RECENT_TTL = 180 * 24 * 3600
 CYRILLIC = re.compile(r"[Ѐ-ӿ]")
 
-_LOTS_LINK = re.compile(r"(?:funpay\.com)?/?lots/(\d+)", re.I)
-_CHIPS_LINK = re.compile(r"(?:funpay\.com)?/?chips/(\d+)", re.I)
+_LOTS_LINK = re.compile(r"(?:^|funpay\.com/(?:en/|uk/)?|^/)lots/([0-9]{1,9})(?![0-9])", re.I)
+_CHIPS_LINK = re.compile(r"(?:^|funpay\.com/(?:en/|uk/)?|^/)chips/([0-9]{1,9})(?![0-9])", re.I)
 _OFFER_LINK = re.compile(r"lots/offer(?:Edit)?\?", re.I)
 
 _OWN_FIELDS = {"price", "amount", "active", "auto_delivery", "secrets", "deactivate_after_sale", "query"}
@@ -39,7 +39,7 @@ def parse_category_link(text: str) -> tuple[str, int] | None:
     match = _LOTS_LINK.search(raw)
     if match:
         return "lots", int(match.group(1))
-    if raw.isdigit():
+    if re.fullmatch(r"[0-9]{1,9}", raw):
         return "lots", int(raw)
     return None
 

@@ -209,7 +209,7 @@ class LotsKeyboards:
             raw_price = lot.get("price", 0)
             currency = lot.get("currency", "₽")
             if raw_price:
-                price = f"{raw_price:g} {currency}"
+                price = f"{round(raw_price, 2):g} {currency}"
             else:
                 price = "—"
             builder.button(
@@ -405,7 +405,7 @@ class LotsKeyboards:
             name = lot.get("description") or lot.get("name") or "—"
             raw_price = lot.get("price", 0)
             currency = lot.get("currency", "₽")
-            price = f"{raw_price:g} {currency}" if raw_price else "—"
+            price = f"{round(raw_price, 2):g} {currency}" if raw_price else "—"
             builder.button(
                 text=f"📦 {name[:40]} • {price}",
                 callback_data=(

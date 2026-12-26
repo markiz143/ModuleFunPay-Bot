@@ -24,6 +24,7 @@ def _template_states() -> frozenset[str]:
         s.WelcomeSG.waiting_template,
         s.AutoResponderSG.waiting_rule_response, s.AutoResponderSG.waiting_edit_response,
         s.ChatCommandSG.waiting_cmd_response, s.ChatCommandSG.waiting_edit_cmd_response,
+        s.ChatCommandSG.waiting_cmd_notify_text,
         s.OfflineSG.waiting_template,
         s.TemplateSG.waiting_text, s.TemplateSG.waiting_edit_text,
         s.ReviewChatSG.waiting_template, s.ReviewChatSG.waiting_star_template,
@@ -54,7 +55,7 @@ class FunPayTextLimitMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
-        if not isinstance(event, Message) or not event.text:
+        if not isinstance(event, Message) or not (event.text or event.caption):
             return await handler(event, data)
         state = data.get("state")
         if state is None:
@@ -65,7 +66,7 @@ class FunPayTextLimitMiddleware(BaseMiddleware):
             return await handler(event, data)
         if current not in self.states():
             return await handler(event, data)
-        problem = funpay_text_problem(event.text)
+        problem = funpay_text_problem(event.text or event.caption)
         if problem is None:
             return await handler(event, data)
         try:

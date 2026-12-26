@@ -24,6 +24,7 @@ from services.settings_service import (
     SettingsService,
 )
 from database.default_messages import (
+    template_has_item,
     DEFAULT_AUTO_REFUND_MESSAGE_TEMPLATE,
     DEFAULT_DELIVERY_TEMPLATE,
     DEFAULT_REMINDER_TEMPLATE,
@@ -378,6 +379,16 @@ def _account_link(account) -> str:
     return account.username
 
 
+def _shorten(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
+
+def _delivery_template_note(template: str) -> str:
+    if template_has_item(template):
+        return ""
+    return "\n\n💡 В шаблоне нет <code>$item</code>, поэтому товар добавится в конец сообщения."
+
+
 def _review_templates_text(star: int, templates: list) -> str:
     heading = f"<b>{'⭐' * star}</b>\u2060"
     if not templates:
@@ -385,7 +396,7 @@ def _review_templates_text(star: int, templates: list) -> str:
     template_lines = [
         (
             f"{'🟢' if template.is_active else '🔴'} "
-            f"{index}. {escape(template.template_text)}"
+            f"{index}. {escape(_shorten(template.template_text, max(40, 2500 // len(templates))))}"
         )
         for index, template in enumerate(templates, 1)
     ]
@@ -2489,11 +2500,6 @@ async def _process_add_products(message: Message, bot: Bot, state: FSMContext):
     lot_name = state_data.get(StateData.SETTINGS_LOT_NAME, f"Лот #{lot_id}")
     prompt_msg_id = state_data.get(StateData.SETTINGS_PROMPT_MESSAGE_ID)
 
-    try:
-        await bot.delete_message(message.chat.id, message.message_id)
-    except Exception:
-        pass
-
     if not account_id or not lot_id:
         if prompt_msg_id:
             await bot.edit_message_text(s.err_something_wrong, chat_id=message.chat.id, message_id=prompt_msg_id)
@@ -2513,10 +2519,23 @@ async def _process_add_products(message: Message, bot: Bot, state: FSMContext):
             await bot.send_message(user_id, s.ad_lot_not_found)
         return
 
-    added = await SettingsService.add_products(account_id, lot_id, lot_name, items)
-    total = await SettingsService.get_products_count(account_id, lot_id)
+    try:
+        added = await SettingsService.add_products(account_id, lot_id, lot_name, items)
+        total = await SettingsService.get_products_count(account_id, lot_id)
+    except Exception:
+        # The goods stay in the chat: the seller only has to send them again.
+        logger.exception("Failed to add products for lot %s", lot_id)
+        await message.answer(settings_error(
+            "Не удалось добавить товары",
+            "FunPay не ответил или лот удалён. Попробуйте отправить товары ещё раз через минуту.",
+        ), parse_mode="HTML")
+        return
     duplicates = len(items) - added
     await state.clear()
+    try:
+        await bot.delete_message(message.chat.id, message.message_id)
+    except Exception:
+        pass
 
     text = (
         f"✅ Товары добавлены!\n\n"
@@ -2676,7 +2695,7 @@ async def _show_products_page(callback: CallbackQuery, bot: Bot, state: FSMConte
                 content = encryption.decrypt(p.content_encrypted)
             except Exception:
                 content = "[ошибка расшифровки]"
-            lines.append(f"{i}. <code>{content}</code>")
+            lines.append(f"{i}. <code>{escape(_shorten(content, 500))}</code>")
         text = "\n".join(lines)
 
     await bot.edit_message_text(settings_text(text), chat_id=callback.message.chat.id, message_id=callback.message.message_id,
@@ -3012,6 +3031,7 @@ async def _process_lot_template(message: Message, bot: Bot, state: FSMContext):
         "📝 Шаблон выдачи\n\n"
         "Текущий шаблон:\n"
         f"<blockquote><code>{escape(template)}</code></blockquote>"
+        f"{_delivery_template_note(template)}"
     )
     kb = SalesKeyboards.lot_template(
         account_id,
@@ -3318,6 +3338,7 @@ async def _process_delivery_template(message: Message, bot: Bot, state: FSMConte
         f"📝 <b>Шаблон сообщения при выдаче</b>\n\n"
         f"Текущий шаблон:\n"
         f"<blockquote><code>{escape(template)}</code></blockquote>"
+        f"{_delivery_template_note(template)}"
     )
 
     kb = SalesKeyboards.delivery_template(

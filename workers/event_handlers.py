@@ -22,7 +22,11 @@ from database.models import (
 from database.session import get_session_sync
 from plugin_platform import registry as plugin_events
 from plugin_platform.spec import NewOrder, RefundedOrder, Review
-from database.default_messages import DEFAULT_DELIVERY_TEMPLATE, DEFAULT_REVIEW_RESPONSE_TEMPLATE
+from database.default_messages import (
+    DEFAULT_DELIVERY_TEMPLATE,
+    DEFAULT_REVIEW_RESPONSE_TEMPLATE,
+    template_has_item,
+)
 from services.encryption_service import get_encryption_service
 from services.buyer_commands import normalize_buyer_command
 from services.review_details import amount_text, order_date
@@ -379,6 +383,9 @@ def _build_welcome_status_message(settings, session, account_id: int) -> str | N
     return "\n".join(status_lines)
 
 
+MAX_TEMPLATE_PAUSE = 300  # $sleep=[…] holds the account's event queue
+
+
 def _send_template_message(
     fp_account: Account,
     chat_id: int,
@@ -401,10 +408,7 @@ def _send_template_message(
 
     for i, part in enumerate(parts):
         if i % 2 == 1:
-            try:
-                time.sleep(int(part))
-            except ValueError:
-                pass
+            time.sleep(min(int(part), MAX_TEMPLATE_PAUSE))
             continue
 
         if not part.strip():
@@ -995,6 +999,8 @@ def handle_new_order(bot, account_id: int, user_id: int, fp_account: Account, ev
             or settings.auto_delivery_template
             or DEFAULT_DELIVERY_TEMPLATE
         )
+        if not template_has_item(template):
+            template = f"{template}\n\n$item"
         message = _apply_template_vars(template, {
             "username": event.buyer,
             "order_id": event.order_id,

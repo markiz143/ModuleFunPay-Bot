@@ -1745,9 +1745,10 @@ async def _show_my_lots(
         logger.warning("Не удалось обновить список лотов: %s", exc)
         lots = _get_cached_lots(account_id, include_expired=True)
         if lots is None:
-            await callback.answer(
-                "Не удалось загрузить лоты. Попробуйте ещё раз.",
-                show_alert=True,
+            await callback.message.edit_text(
+                settings_error("Не удалось загрузить лоты", "FunPay не ответил. Попробуйте ещё раз через минуту."),
+                reply_markup=LotsKeyboards.my_lots(account_id, [], 1, 1, s=s),
+                parse_mode="HTML",
             )
             return
 

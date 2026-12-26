@@ -431,7 +431,7 @@ async def _handle_text(message: Message, bot: Bot, state: FSMContext):
         )
         if prompt_msg_id:
             await bot.edit_message_text(
-                s.err_something_wrong,
+                "❌ Статус длиннее 200 символов. Сократите его.",
                 chat_id=message.chat.id, message_id=prompt_msg_id,
                 reply_markup=StatusKeyboards.cancel_input(
                     account_id,
@@ -441,7 +441,7 @@ async def _handle_text(message: Message, bot: Bot, state: FSMContext):
                 ),
             )
         else:
-            await message.answer(s.err_something_wrong)
+            await message.answer("❌ Статус длиннее 200 символов. Сократите его.")
         return
 
     if current_state == StatusSG.waiting_status_command.state:

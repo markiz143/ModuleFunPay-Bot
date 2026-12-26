@@ -3950,8 +3950,11 @@ def try_connect_with_proxy(
     ip_timeout: int = 10,
 ) -> dict:
     proxy_string = (proxy_string or "").strip()
-    if not parse_proxy(proxy_string):
+    if not proxy_string.isascii() or not parse_proxy(proxy_string):
         return _ProxyCheckFailure("proxy_format").result(proxy_string)
+    # A request header cannot carry other letters, and a real key has none.
+    if not re.fullmatch(r"[!-~]+", golden_key or ""):
+        return _ProxyCheckFailure("funpay_auth").result(proxy_string)
 
     headers = {
         "cookie": f"golden_key={golden_key}",

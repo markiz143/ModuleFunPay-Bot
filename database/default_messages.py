@@ -1,3 +1,5 @@
+import re
+
 DEFAULT_DELIVERY_TEMPLATE = (
     "Здравствуйте, $username!\n\n"
     "Спасибо за покупку «$order_title».\n\n"
@@ -79,3 +81,7 @@ ACCOUNT_DEFAULT_MESSAGE_TEMPLATES = {
     "confirmation_chat_message_template": DEFAULT_CONFIRMATION_CHAT_MESSAGE_TEMPLATE,
     "vacation_reply_text": DEFAULT_VACATION_REPLY_TEXT,
 }
+
+
+def template_has_item(template: str) -> bool:
+    return re.search(r"\$item(?![A-Za-z0-9_])", template) is not None

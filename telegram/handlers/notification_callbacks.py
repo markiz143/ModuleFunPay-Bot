@@ -821,10 +821,10 @@ async def handle_templates(callback: CallbackQuery, bot: Bot, **kwargs):
             templates = tmpl_result.scalars().all()
 
             if not templates:
-                await callback.answer("📝 Шаблоны не настроены", show_alert=True)
+                await callback.answer("📋 Заготовок пока нет. Добавьте их: Настройки → Общение → Заготовки.", show_alert=True)
                 return
 
-            text = "📝 <b>Шаблоны сообщений:</b>"
+            text = "📋 <b>Заготовки:</b>"
             builder = InlineKeyboardBuilder()
 
             for tmpl in templates[:10]:
@@ -1078,10 +1078,10 @@ async def handle_templates_chat(callback: CallbackQuery, bot: Bot, **kwargs):
             templates = tmpl_result.scalars().all()
 
             if not templates:
-                await callback.answer("📝 Шаблоны не настроены", show_alert=True)
+                await callback.answer("📋 Заготовок пока нет. Добавьте их: Настройки → Общение → Заготовки.", show_alert=True)
                 return
 
-            text = "📝 <b>Шаблоны сообщений:</b>"
+            text = "📋 <b>Заготовки:</b>"
             builder = InlineKeyboardBuilder()
 
             for tmpl in templates[:10]:
@@ -1523,6 +1523,13 @@ async def handle_reply_photo(
             chat_id,
             image_bytes,
         )
+
+        if result.get("success") and message.caption:
+            try:
+                await asyncio.to_thread(_send_message_reliably, fp_account, chat_id, message.caption)
+            except Exception as error:
+                logger.error("Подпись к изображению не отправлена: %s", type(error).__name__)
+                await message.answer("⚠️ Изображение отправлено, а подпись к нему — нет. Отправьте её отдельно.")
 
         if result.get("success"):
             try:

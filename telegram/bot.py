@@ -109,6 +109,7 @@ async def _handle_plugins_list(callback: CallbackQuery) -> None:
 def create_dispatcher(redis_url: str) -> Dispatcher:
     from services.redis_client import make_async_client
     from telegram.middlewares.debounce import DebounceMiddleware
+    from telegram.middlewares.expected_input import ExpectedInputMiddleware
     from telegram.middlewares.fast_callback_answer import FastCallbackAnswerMiddleware
     from telegram.middlewares.menu_escape import MenuEscapeMiddleware
     from telegram.middlewares.onboarding_gate import OnboardingGateMiddleware
@@ -141,6 +142,7 @@ def create_dispatcher(redis_url: str) -> Dispatcher:
     dp.message.outer_middleware(onboarding_gate)
     dp.callback_query.outer_middleware(onboarding_gate)
     dp.message.outer_middleware(MenuEscapeMiddleware())
+    dp.message.outer_middleware(ExpectedInputMiddleware())
     from telegram import repeat_error
 
     dp.message.outer_middleware(repeat_error.message_middleware)

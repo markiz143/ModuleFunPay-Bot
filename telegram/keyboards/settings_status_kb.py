@@ -112,7 +112,7 @@ class StatusKeyboards:
             s = _ru
         builder = InlineKeyboardBuilder()
 
-        for status in quick_list:
+        for status in filter(str.strip, quick_list):  # an old version could save an empty one
             status_short = status[:35] + "..." if len(status) > 35 else status
             token = quick_status_token(status)
             builder.button(
