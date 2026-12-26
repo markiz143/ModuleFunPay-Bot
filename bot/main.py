@@ -302,6 +302,9 @@ def main():
         from telegram.connection_keepwarm import keep_telegram_connections_warm
 
         keepwarm_future = async_runtime.submit(keep_telegram_connections_warm(bot))
+        from telegram.bot_profile import setup_bot_profile
+
+        async_runtime.submit(setup_bot_profile(bot))
         from plugin_platform import licensing
 
         async_runtime.submit(licensing.run(bot))

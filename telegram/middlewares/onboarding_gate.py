@@ -22,7 +22,7 @@ class OnboardingGateMiddleware(BaseMiddleware):
         if isinstance(event, Message):
             text = (event.text or "").strip()
             command = text.split(maxsplit=1)[0].split("@", 1)[0] if text else ""
-            if command == "/start":
+            if command in ("/start", "/support"):
                 return await handler(event, data)
 
         stage = await OnboardingService.get_entry_stage(user.id)

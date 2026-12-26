@@ -79,6 +79,8 @@ def _add_account_proxy_prompt() -> str:
         f"{_ACCOUNT_DIVIDER}\n"
         "🌐 <b>Шаг 2 из 2 · Прокси</b>\n\n"
         "Golden Key получен. Теперь отправьте прокси для этого аккаунта.\n\n"
+        "✅ Подходит только обычный IPv4\n"
+        "❌ IPv6 и IPv4 Shared не подойдут\n\n"
         "🔌 Поддерживаются: <code>HTTP и SOCKS5</code>\n"
         "📝 Формат: <code>ip:port:login:password</code>\n"
         f"{_ACCOUNT_DIVIDER}\n"

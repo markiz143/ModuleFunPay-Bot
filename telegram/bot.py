@@ -155,10 +155,12 @@ def create_dispatcher(redis_url: str) -> Dispatcher:
     from telegram.handlers.information import router as information_router
     from telegram.handlers.plugin_manager import router as plugin_manager_router
 
+    from telegram.bot_profile import router as support_router
     from telegram.page_jump import router as page_jump_router
     from telegram.file_message import router as file_message_router
 
     dp.include_routers(
+        support_router,
         page_jump_router,
         file_message_router,
         plugin_manager_router,
