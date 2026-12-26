@@ -1,3 +1,4 @@
+import html
 import json
 import logging
 import random
@@ -895,7 +896,7 @@ def handle_new_order(bot, account_id: int, user_id: int, fp_account: Account, ev
             text_detailed = (
                 f"⚠️ <b>Недостаточно товаров для автовыдачи</b>\n\n"
                 f"📦 Аккаунт: <code>{fp_account.username}</code>\n"
-                f"🛒 Лот: <code>{lot_description}</code>\n"
+                f"🛒 Лот: <code>{html.escape(lot_description)}</code>\n"
                 f"👤 Покупатель: <code>{event.buyer}</code>\n"
                 f"📋 Заказ: <code>#{event.order_id}</code>\n\n"
                 f"Требуется: <b>{deliver_count} шт.</b>\n"
@@ -1738,7 +1739,7 @@ def handle_new_message(bot, account_id: int, user_id: int, fp_account: Account, 
                         else:
                             notify_msg = (
                                 f"📝 <b>Команда использована</b>\n\n"
-                                f"Команда: <code>{cmd_text}</code>\n"
+                                f"Команда: <code>{html.escape(cmd_text)}</code>\n"
                                 f"Покупатель: {event.chat_name}"
                             )
                         send_notification(

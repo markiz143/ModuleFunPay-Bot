@@ -3,12 +3,15 @@ from __future__ import annotations
 import json
 import logging
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
+
+from services.redis_client import read_lasting, write_lasting
 
 logger = logging.getLogger("services.lots_inventory")
 
 KNOWN_TTL = 120 * 24 * 3600
 MAX_NODES_PER_REFRESH = 25
+MAX_NODES_FIRST_TIME = 15
 NODE_PAUSE = 0.4
 RECHECK_AFTER = 6 * 3600
 
@@ -26,12 +29,16 @@ def _redis():
         return None
 
 
+def _saved(client: Any, account_id: int) -> Any:
+    return client.get(_key(account_id)) or read_lasting(_key(account_id))
+
+
 def load_known(account_id: int) -> dict[str, dict]:
     client = _redis()
     if client is None:
         return {}
     try:
-        raw: Any = client.get(_key(account_id))
+        raw: Any = _saved(client, account_id)
         if not raw:
             return {}
         data = json.loads(raw.decode() if isinstance(raw, bytes) else str(raw))
@@ -46,7 +53,9 @@ def save_known(account_id: int, known: dict[str, dict]) -> None:
     if client is None:
         return
     try:
-        client.set(_key(account_id), json.dumps(known, ensure_ascii=False), ex=KNOWN_TTL)
+        value = json.dumps(known, ensure_ascii=False)
+        client.set(_key(account_id), value, ex=KNOWN_TTL)
+        write_lasting(_key(account_id), value)
     except Exception as error:
         logger.info("known lots not saved: %s", type(error).__name__)
 
@@ -116,6 +125,43 @@ def merge_profile_lots(account_id: int, profile_lots: list[dict], fetch_trade: C
     return result
 
 
+def find_forgotten_lots(account_id: int, profile_lots: list[dict], nodes: Iterable[int],
+                        fetch_trade: Callable[[int], str], sleep: Callable[[float], None] = time.sleep) -> None:
+    """FunPay's profile has no switched-off lots: when nothing is remembered yet, look at the seller's own sections."""
+    client = _redis()
+    try:
+        if client is None or _saved(client, account_id):
+            return
+    except Exception as error:
+        logger.info("known lots unavailable: %s", type(error).__name__)
+        return
+    own = [int(lot.get("node_id") or 0) for lot in profile_lots]
+    sections = [node for node in dict.fromkeys([*own, *nodes]) if node][:MAX_NODES_FIRST_TIME]
+    currency = next((str(lot["currency"]) for lot in profile_lots if lot.get("currency")), "₽")
+    known: dict[str, dict] = {}
+    for index, node in enumerate(sections):
+        if index:
+            sleep(NODE_PAUSE)
+        try:
+            trade = parse_trade_page(fetch_trade(node))
+        except Exception as error:
+            logger.info("trade page %s failed: %s", node, type(error).__name__)
+            continue
+        for lot_id, info in trade.items():
+            if not info["active"]:
+                known[lot_id] = _switched_off(lot_id, node, info, currency)
+    if known:
+        save_known(account_id, known)
+
+
+def _switched_off(lot_id: str, node: int, info: dict, currency: str) -> dict:
+    return {
+        "lot_id": int(lot_id), "node_id": int(node), "description": info["description"],
+        "price": info["price"] or 0, "currency": currency, "active": False,
+        "url": f"https://funpay.com/lots/offer?id={lot_id}", "checked_at": time.time(),
+    }
+
+
 def forget_lot(account_id: int, lot_id: int) -> None:
     known = load_known(account_id)
     if known.pop(str(lot_id), None) is not None:
@@ -140,7 +186,7 @@ def seed_inactive_lots(account_id: int, profile_lots: list[dict], nodes: list[in
     for lot in profile_lots:
         if lot.get("lot_id"):
             known.setdefault(str(lot["lot_id"]), dict(lot, active=True))
-    currency = next((lot.get("currency") for lot in profile_lots if lot.get("currency")), "₽")
+    currency = next((str(lot["currency"]) for lot in profile_lots if lot.get("currency")), "₽")
     added = 0
     for index, node in enumerate(nodes, start=1):
         html = None
@@ -159,11 +205,7 @@ def seed_inactive_lots(account_id: int, profile_lots: list[dict], nodes: list[in
                 for lot_id, info in parse_trade_page(html).items():
                     if info["active"] or lot_id in known:
                         continue
-                    known[lot_id] = {
-                        "lot_id": int(lot_id), "node_id": int(node), "description": info["description"],
-                        "price": info["price"] or 0, "currency": currency, "active": False,
-                        "url": f"https://funpay.com/lots/offer?id={lot_id}", "checked_at": time.time(),
-                    }
+                    known[lot_id] = _switched_off(lot_id, node, info, currency)
                     added += 1
             except ValueError:
                 pass

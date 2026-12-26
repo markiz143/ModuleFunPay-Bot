@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import logging
+import os
+import re
+import tempfile
+from pathlib import Path
 from typing import Optional
 
 import redis
@@ -29,6 +33,43 @@ def make_async_client(url: str, *, decode_responses: bool) -> aioredis.Redis:
 
         return fakeredis.FakeAsyncRedis(server=_memory(), decode_responses=decode_responses)
     return aioredis.from_url(url, decode_responses=decode_responses)
+
+
+def _lasting_folder() -> Path:
+    return Path(os.getenv("LOG_DIR") or Path(__file__).resolve().parent.parent / "logs").parent / "memory"
+
+
+def _lasting_file(key: str) -> Path:
+    return _lasting_folder() / (re.sub(r"[^\w-]+", "_", key) + ".json")
+
+
+def read_lasting(key: str) -> str | None:
+    """A copy on disk of a value that has to outlive a restart: the built-in memory does not."""
+    if not IN_MEMORY:
+        return None
+    try:
+        return _lasting_file(key).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        logger.warning("Saved value %s not read: %s", key, type(error).__name__)
+        return None
+
+
+def write_lasting(key: str, value: str) -> None:
+    if not IN_MEMORY:
+        return
+    path, temporary = _lasting_file(key), None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as file:
+            temporary = Path(file.name)
+            file.write(value)
+        os.replace(temporary, path)
+    except OSError as error:
+        logger.warning("Value %s not saved: %s", key, type(error).__name__)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 _sync_pool: Optional[redis.ConnectionPool] = None

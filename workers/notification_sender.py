@@ -199,6 +199,9 @@ def _prepare_notification_keyboard(keyboard, event_type: str):
     return keyboard.model_copy(update={"inline_keyboard": colored_rows})
 
 
+_OWN_TAGS = re.compile(r"</?(?:b|i|u|s|code|pre|a|blockquote)(?:\s[^<>]*)?>")
+
+
 def _preview_for(image_url: str | None) -> LinkPreviewOptions:
     if not image_url:
         return LinkPreviewOptions(is_disabled=True)
@@ -212,12 +215,13 @@ async def _deliver_notification(
     keyboard=None,
     image_url: str | None = None,
 ):
+    parse_mode: str | None = "HTML"
     for attempt in range(3):
         try:
             await bot.send_message(
                 user_id,
                 text,
-                parse_mode="HTML",
+                parse_mode=parse_mode,
                 link_preview_options=_preview_for(image_url),
                 reply_markup=keyboard,
             )
@@ -232,6 +236,11 @@ async def _deliver_notification(
                     error,
                 )
                 return False
+            if parse_mode and "can't parse entities" in str(error).lower():
+                # A stray "<" in a lot title or a message must not cost the seller the notification.
+                parse_mode = None
+                text = html.unescape(_OWN_TAGS.sub("", text))
+                continue
             retry_after = getattr(error, "retry_after", None)
             try:
                 delay = float(retry_after) if retry_after is not None else 0.5 * (2 ** attempt)

@@ -1,10 +1,11 @@
 import asyncio
+import json
 import logging
 import re
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from html import escape
-from math import ceil, isfinite
+from math import ceil
 from time import monotonic
 from typing import Any
 
@@ -16,6 +17,7 @@ from sqlalchemy import case, func, or_
 from database.models import AccountSettings, AutoRefundLog, DeliveryLog, RaiseLog
 from database.session import get_session_sync
 from services.account_service import AccountService
+from services.lot_publisher import validate_text
 from services.settings_service import SettingsService
 from services.timezone_defaults import (
     local_day_bounds_utc,
@@ -464,13 +466,31 @@ def _match_lots(lots: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
     return [dict(item[3]) for item in ranked]
 
 
+def _sections_used_before(account_id: int) -> list[int]:
+    """FunPay sections the bot already met: published lots and the auto-raise list."""
+    from database.models import AutoRaiseCategoryState
+    from database.session import get_session_sync
+    from services.lot_publisher import recent_categories
+
+    nodes = [int(item["node"]) for item in recent_categories(account_id)]
+    try:
+        with get_session_sync() as session:
+            rows = session.query(AutoRaiseCategoryState.subcategory_ids).filter_by(account_id=account_id).all()
+        nodes += [int(node) for row in rows for node in json.loads(row[0] or "[]")]
+    except Exception as error:
+        logger.info("Auto-raise sections unavailable: %s", type(error).__name__)
+    return nodes
+
+
 def _profile_and_inactive_lots(fp, account_id: int) -> list[dict[str, Any]]:
     from services import lots_inventory
 
     def fetch_trade(node: int) -> str:
         return fp.method("get", f"lots/{node}/trade", raise_not_200=False).content.decode(errors="ignore")
 
-    return lots_inventory.merge_profile_lots(account_id, fp.get_lots() or [], fetch_trade)
+    profile_lots = fp.get_lots() or []
+    lots_inventory.find_forgotten_lots(account_id, profile_lots, _sections_used_before(account_id), fetch_trade)
+    return lots_inventory.merge_profile_lots(account_id, profile_lots, fetch_trade)
 
 
 def _fetch_lots(account) -> list[dict[str, Any]]:
@@ -1811,7 +1831,11 @@ async def _show_lot_detail(callback: CallbackQuery, bot: Bot):
             pass
 
     if not lot:
-        await callback.answer(s.ad_lot_not_found, show_alert=True)
+        await callback.message.edit_text(
+            settings_error("Лот не найден", "FunPay не ответил или лот удалён. Обновите список лотов."),
+            reply_markup=LotsKeyboards.lot_deleted(account_id, page),
+        )
+        await callback.answer()
         return
 
     lot_name = lot.get("description") or lot.get("name") or "—"
@@ -1873,7 +1897,11 @@ async def _show_lot_statistics(callback: CallbackQuery, bot: Bot):
         lots = _get_cached_lots(account_id, include_expired=True) or []
     lot = next((item for item in lots if item.get("lot_id") == lot_id), None)
     if not lot:
-        await callback.answer(s.ad_lot_not_found, show_alert=True)
+        await callback.message.edit_text(
+            settings_error("Лот не найден", "FunPay не ответил или лот удалён. Обновите список лотов."),
+            reply_markup=LotsKeyboards.lot_deleted(account_id, page),
+        )
+        await callback.answer()
         return
 
     lot_name = lot.get("description") or lot.get("name") or "—"
@@ -1928,7 +1956,7 @@ async def _start_change_price(callback: CallbackQuery, bot: Bot, state: FSMConte
         "lot_page": page,
     })
     await callback.message.edit_text(
-        settings_text("💲 Изменение цены\n\nВведите новую цену:"),
+        settings_text("💲 Изменение цены\n\nСколько хотите получать за продажу? Комиссию FunPay добавит сверху.\n\nВведите новую цену:"),
         reply_markup=LotsKeyboards.price_input_cancel(
             account_id,
             lot_id,
@@ -1957,11 +1985,8 @@ async def _process_lot_price(message: Message, bot: Bot, state: FSMContext):
         await state.clear()
         return
 
-    try:
-        new_price = float(message.text.strip().replace(",", "."))
-        if not isfinite(new_price) or new_price <= 0:
-            raise ValueError
-    except ValueError:
+    new_price, price_error = validate_text("price", message.text or "")
+    if price_error:
         err_text = "❌ Введите корректную цену (число > 0)."
         err_kb = LotsKeyboards.price_input_cancel(
             account_id,
@@ -1987,7 +2012,7 @@ async def _process_lot_price(message: Message, bot: Bot, state: FSMContext):
     text = (
         f"⚠️ Подтверждение изменения цены\n\n"
         f"💲 Станет: <code>{new_price} {data.get('lot_currency', '₽')}</code>\n\n"
-        f"Цена будет изменена на FunPay."
+        f"Это ваша цена. Для покупателя она будет выше на комиссию FunPay."
     )
     kb = LotsKeyboards.price_confirm(account_id, lot_id, page, s=s)
     if prompt_msg_id:
@@ -2045,7 +2070,11 @@ async def _confirm_price(callback: CallbackQuery, bot: Bot, state: FSMContext):
         _invalidate_lots_cache(account_id)
     except Exception:
         logger.exception("settings lot action failed")
-        await callback.answer("❌ Не удалось выполнить действие. Попробуйте снова.", show_alert=True)
+        await callback.message.edit_text(
+            settings_error("Цена не изменена", "FunPay не ответил. Попробуйте ещё раз через минуту."),
+            reply_markup=LotsKeyboards.price_result(account_id, lot_id, page, s=s),
+        )
+        await callback.answer()
         return
 
     await callback.message.edit_text(
@@ -2124,7 +2153,11 @@ async def _deactivate_lot(callback: CallbackQuery, bot: Bot):
             _invalidate_lots_cache(account_id)
     except Exception:
         logger.exception("settings lot action failed")
-        await callback.answer("❌ Не удалось выполнить действие. Попробуйте снова.", show_alert=True)
+        await callback.message.edit_text(
+            settings_error("Лот не изменён", "FunPay не ответил. Попробуйте ещё раз через минуту."),
+            reply_markup=LotsKeyboards.price_result(account_id, lot_id, page, s=get_strings(callback.from_user.id)),
+        )
+        await callback.answer()
         return
 
     callback = callback.model_copy(

@@ -124,6 +124,9 @@ def _import_lots_result_text(
     )
 
 
+_FILE_HINT = "Отправьте файл, который бот сделал через экспорт."
+
+
 def _export_lots_caption(
     account: Any,
     lots_count: int,
@@ -785,7 +788,7 @@ async def _handle_file(message: Message, bot: Bot, state: FSMContext):
     )
 
     if not message.document:
-        err_text = settings_error("Отправьте файл в формате JSON")
+        err_text = settings_error("Нужен файл .json", _FILE_HINT)
         if prompt_msg_id:
             await bot.edit_message_text(
                 err_text,
@@ -800,7 +803,7 @@ async def _handle_file(message: Message, bot: Bot, state: FSMContext):
         message.document.file_size is not None
         and message.document.file_size > MAX_IMPORT_BYTES
     ):
-        err_text = settings_error("Файл больше 2 МБ")
+        err_text = settings_error("Файл больше 2 МБ", _FILE_HINT)
         if prompt_msg_id:
             await bot.edit_message_text(
                 err_text,
@@ -839,14 +842,14 @@ async def _handle_file(message: Message, bot: Bot, state: FSMContext):
         else:
             content = json.loads(raw_content.decode("utf-8-sig"))
     except (json.JSONDecodeError, UnicodeDecodeError):
-        err_text = settings_error("Файл повреждён или содержит неверный JSON")
+        err_text = settings_error("Файл не подходит или повреждён", _FILE_HINT)
         if prompt_msg_id:
             await bot.edit_message_text(err_text, chat_id=message.chat.id, message_id=prompt_msg_id, reply_markup=cancel_kb)
         else:
             await message.answer(err_text, reply_markup=cancel_kb)
         return
     except SettingsTransferError as exc:
-        err_text = settings_error(str(exc))
+        err_text = settings_error(str(exc), _FILE_HINT)
         if prompt_msg_id:
             await bot.edit_message_text(
                 err_text,
@@ -920,7 +923,7 @@ async def _process_import_lots(
     s = get_strings(user_id)
 
     if not isinstance(content, list):
-        err_text = "❌ Файл должен содержать массив лотов."
+        err_text = settings_error("В файле нет лотов", _FILE_HINT)
         err_kb = ImportExportKeyboards.import_lots_cancel(account_id, s=s)
         if prompt_msg_id:
             await bot.edit_message_text(err_text, chat_id=message.chat.id, message_id=prompt_msg_id, reply_markup=err_kb)
@@ -930,7 +933,7 @@ async def _process_import_lots(
 
     total = len(content)
     if total == 0:
-        err_text = "❌ Файл не содержит лотов."
+        err_text = settings_error("В файле нет лотов", _FILE_HINT)
         err_kb = ImportExportKeyboards.import_lots_cancel(account_id, s=s)
         if prompt_msg_id:
             await bot.edit_message_text(err_text, chat_id=message.chat.id, message_id=prompt_msg_id, reply_markup=err_kb)
@@ -958,7 +961,7 @@ async def _process_import_lots(
     for index, lot_data in enumerate(content, 1):
         if not isinstance(lot_data, dict):
             err_text = settings_error(
-                f"Запись лота №{index} повреждена"
+                f"Запись лота №{index} повреждена", _FILE_HINT
             )
             err_kb = ImportExportKeyboards.import_lots_cancel(account_id, s=s)
             if prompt_msg_id:
@@ -973,7 +976,7 @@ async def _process_import_lots(
             return False
         if not lot_data.get("node_id"):
             err_text = settings_error(
-                f"В записи лота №{index} не заполнена категория"
+                f"В записи лота №{index} не заполнена категория", _FILE_HINT
             )
             err_kb = ImportExportKeyboards.import_lots_cancel(account_id, s=s)
             if prompt_msg_id:
@@ -994,7 +997,7 @@ async def _process_import_lots(
         )
         if len(serialized_lot.encode("utf-8")) > 100_000:
             err_text = settings_error(
-                f"Запись лота №{index} слишком большая"
+                f"Запись лота №{index} слишком большая", _FILE_HINT
             )
             err_kb = ImportExportKeyboards.import_lots_cancel(account_id, s=s)
             if prompt_msg_id:
@@ -1009,7 +1012,7 @@ async def _process_import_lots(
             return False
         if serialized_lot in fingerprints:
             err_text = settings_error(
-                f"Запись лота №{index} повторяется в файле"
+                f"Запись лота №{index} повторяется в файле", _FILE_HINT
             )
             err_kb = ImportExportKeyboards.import_lots_cancel(account_id, s=s)
             if prompt_msg_id:
@@ -1148,7 +1151,7 @@ async def _process_import_settings(
         clean_data = normalize_payload(content)
         changes = await preview_import(account_id, clean_data)
     except SettingsTransferError as exc:
-        err_text = settings_error(str(exc))
+        err_text = settings_error(str(exc), _FILE_HINT)
         err_kb = ImportExportKeyboards.import_settings_cancel(account_id, s=s)
         if prompt_msg_id:
             await bot.edit_message_text(

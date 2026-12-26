@@ -18,7 +18,7 @@ from telegram.keyboards.settings_status_kb import (
     StatusKeyboards,
     quick_status_token,
 )
-from telegram.handlers.settings.ui import settings_screen, settings_text
+from telegram.handlers.settings.ui import settings_error, settings_screen, settings_text
 from telegram.locales import get_strings
 from telegram.states import StatusSG, StateData
 
@@ -182,24 +182,18 @@ async def _show_status_menu(callback: CallbackQuery, bot: Bot):
 
 
 async def _toggle_status(callback: CallbackQuery, bot: Bot):
-    s = get_strings(callback.from_user.id)
     account_id = int(callback.data.split(":")[2])
-    new_state = await StatusService.toggle_status(account_id)
-
-    feedback = s.msg_enabled if new_state else s.msg_disabled
-    await callback.answer(feedback, show_alert=False)
+    await StatusService.toggle_status(account_id)
+    await callback.answer()
 
     callback = callback.model_copy(update={'data': f"{StatusKeyboards.PREFIX_STATUS}:{account_id}"})
     await _show_status_menu(callback, bot)
 
 
 async def _toggle_in_welcome(callback: CallbackQuery, bot: Bot):
-    s = get_strings(callback.from_user.id)
     account_id = int(callback.data.split(":")[2])
-    new_state = await StatusService.toggle_in_welcome(account_id)
-
-    feedback = s.msg_enabled if new_state else s.msg_disabled
-    await callback.answer(feedback, show_alert=False)
+    await StatusService.toggle_in_welcome(account_id)
+    await callback.answer()
 
     callback = callback.model_copy(update={'data': f"{StatusKeyboards.PREFIX_STATUS}:{account_id}"})
     await _show_status_menu(callback, bot)
@@ -508,6 +502,17 @@ async def _handle_text(message: Message, bot: Bot, state: FSMContext):
                             return_to="schedule",
                             s=s,
                         ),
+                    )
+                return
+            settings = await SettingsService.get_or_create_settings(account_id)
+            other = settings.status_schedule_end if field_name.endswith("start") else settings.status_schedule_start
+            if value == other:
+                if prompt_msg_id:
+                    await bot.edit_message_text(
+                        settings_error("Не удалось сохранить время", "Начало и конец периода не могут совпадать."),
+                        chat_id=message.chat.id,
+                        message_id=prompt_msg_id,
+                        reply_markup=StatusKeyboards.cancel_input(account_id, return_to="schedule", s=s),
                     )
                 return
         elif not value:

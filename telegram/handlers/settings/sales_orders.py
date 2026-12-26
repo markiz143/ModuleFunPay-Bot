@@ -1,4 +1,5 @@
 import asyncio
+import codecs
 import html
 import json
 import logging
@@ -141,10 +142,15 @@ def _decode_products_file(downloaded: object) -> str:
         return raw
     if not isinstance(raw, (bytes, bytearray)):
         raise TypeError("Unsupported downloaded file type")
+    data = bytes(raw)
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):  # «Юникод» of the old Notepad
+        return data.decode("utf-16")
+    if b"\0" in data:
+        raise ValueError("Not a text file")
     try:
-        return bytes(raw).decode("utf-8-sig")
+        return data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return bytes(raw).decode("cp1251")
+        return data.decode("cp1251")
 
 
 _orders_cache: dict[tuple[int, int, str], dict] = {}
@@ -1538,17 +1544,11 @@ async def _show_order_detail(
     if not account:
         return
 
-    data = StatisticsService.get_order_detail(account, order_id)
+    data = await asyncio.to_thread(StatisticsService.get_order_detail, account, order_id)
     if not data.get("success"):
-        error_msg = data.get("error", "Неизвестная ошибка")
-        logger.error(f"Ошибка загрузки заказа {order_id}: {error_msg}")
-
-        def _mono(text: str) -> str:
-            return f"<code>{text}</code>"
-
+        logger.error("Ошибка загрузки заказа %s: %s", order_id, data.get("error"))
         await callback.message.edit_text(
-            settings_text(f"❌ Не удалось загрузить детали заказа.\n\n"
-            f"Ошибка: {_mono(error_msg)}"),
+            settings_error("Не удалось загрузить заказ", "FunPay не ответил. Попробуйте ещё раз через минуту."),
             reply_markup=SalesKeyboards.order_detail_back(
                 account_id,
                 current_page,
@@ -1738,10 +1738,10 @@ async def refund_active_order(callback: CallbackQuery, *, worker_manager=None) -
         refunded = await asyncio.to_thread(fp_account.refund, order_id)
         if refunded is False:
             raise RuntimeError("FunPay отклонил возврат")
-    except Exception as error:
+    except Exception:
         logger.exception("[%s] Ручной возврат заказа %s не выполнен", account_id, order_id)
         await callback.answer(
-            f"Возврат не выполнен: {error}",
+            "❌ Возврат не выполнен. Проверьте заказ на FunPay и попробуйте ещё раз.",
             show_alert=True,
         )
         return False
@@ -2570,6 +2570,8 @@ async def _process_add_products_file(message: Message, bot: Bot, state: FSMConte
     try:
         if not message.document:
             raise ValueError("Document is missing")
+        if not (message.document.file_name or "").lower().endswith(".txt"):
+            raise ValueError("Not a .txt file")  # a picture or a PDF would be sold to a buyer as goods
         document_size = getattr(message.document, "file_size", None)
         if (
             document_size is not None
@@ -2590,7 +2592,7 @@ async def _process_add_products_file(message: Message, bot: Bot, state: FSMConte
         logger.exception("Failed to read products file for lot %s", lot_id)
         if prompt_msg_id:
             await bot.edit_message_text(
-                settings_error("Не удалось прочитать файл", "Проверьте формат файла и попробуйте снова."), chat_id=message.chat.id, message_id=prompt_msg_id,
+                settings_error("Не удалось прочитать файл", "Нужен файл .txt, каждый товар с новой строки."), chat_id=message.chat.id, message_id=prompt_msg_id,
                 reply_markup=SalesKeyboards.add_products(account_id, lot_id, s=s),
                 parse_mode="HTML",
             )
@@ -2599,7 +2601,7 @@ async def _process_add_products_file(message: Message, bot: Bot, state: FSMConte
                 user_id,
                 settings_error(
                     "Не удалось прочитать файл",
-                    "Проверьте формат файла и попробуйте снова.",
+                    "Нужен файл .txt, каждый товар с новой строки.",
                 ),
                 parse_mode="HTML",
             )
@@ -2743,7 +2745,7 @@ async def _clear_products(callback: CallbackQuery, bot: Bot, state: FSMContext):
     account_id = int(parts[2])
     lot_id = int(parts[3])
     deleted = await SettingsService.clear_products(account_id, lot_id)
-    await callback.answer(f"✅ Удалено {deleted} товаров")
+    await callback.answer(f"✅ Удалено товаров: {deleted}")
     callback = callback.model_copy(
         update={
             "data": (
@@ -2801,7 +2803,7 @@ async def _delete_lot(callback: CallbackQuery, bot: Bot, state: FSMContext):
     deleted = await SettingsService.clear_products(account_id, lot_id)
     await SettingsService.delete_lot_config(account_id, lot_id)
 
-    await callback.answer(f"✅ Лот удалён ({deleted} товаров)")
+    await callback.answer(f"✅ Лот убран из автовыдачи, товаров: {deleted}")
     callback = callback.model_copy(update={'data': f"{SalesKeyboards.PREFIX_AD}:products:{account_id}"})
     await _show_products_management(callback, bot, state)
 
@@ -4579,7 +4581,7 @@ async def _delete_all_templates(callback: CallbackQuery, bot: Bot, state: FSMCon
     star = int(parts[3])
 
     deleted = await SettingsService.delete_all_review_templates(account_id, star)
-    await callback.answer(f"✅ Удалено {deleted} шаблонов")
+    await callback.answer(f"✅ Удалено шаблонов: {deleted}")
     callback = callback.model_copy(update={'data': f"{SalesKeyboards.PREFIX_RV}:star:{account_id}:{star}"})
     await _show_star_templates(callback, bot, state)
 
@@ -6370,46 +6372,58 @@ async def _confirm_send_all(callback: CallbackQuery, bot: Bot, state: FSMContext
 
 
 async def _send_all_reminders(callback: CallbackQuery, bot: Bot, state: FSMContext):
-    s = get_strings(callback.from_user.id)
-    user_id = callback.from_user.id
     account_id = int(callback.data.split(":")[-1])
-    account = await AccountService.get_account_by_id(account_id, user_id)
+    settings = await SettingsService.get_or_create_settings(account_id)
+    await _send_manual_reminders(callback, account_id, settings.reminder_template or DEFAULT_REMINDER_TEMPLATE)
+
+
+_manual_reminders_running: set[int] = set()
+
+
+async def _send_manual_reminders(callback: CallbackQuery, account_id: int, template: str) -> None:
+    s = get_strings(callback.from_user.id)
+    account = await AccountService.get_account_by_id(account_id, callback.from_user.id)
     if not account:
         await callback.answer(s.err_account_not_found, show_alert=True)
         return
+    if account_id in _manual_reminders_running:  # a second press on the same button
+        await callback.answer("⏳ Уже отправляем напоминания")
+        return
 
-    settings = await SettingsService.get_or_create_settings(account_id)
-    template = settings.reminder_template or DEFAULT_REMINDER_TEMPLATE
+    _manual_reminders_running.add(account_id)
+    try:
+        await callback.message.edit_text(settings_text("⏳ Отправляем напоминания…"))
+        sent_count = await _deliver_manual_reminders(account_id, account, template)
+    finally:
+        _manual_reminders_running.discard(account_id)
 
+    if sent_count is None:
+        text = settings_error("FunPay временно недоступен", "Попробуйте ещё раз через минуту.")
+    else:
+        text = settings_text(f"✅ Отправлено напоминаний: {sent_count}")
+    await callback.message.edit_text(text, reply_markup=SalesKeyboards.reminder_manual_back(account_id, s=s))
+
+
+async def _deliver_manual_reminders(account_id: int, account, template: str) -> int | None:
+    """How many reminders were sent; None when FunPay does not answer."""
     from funpay_api.account import Account as FunPayAccount, parse_proxy
     from services.encryption_service import get_encryption_service
 
+    settings = await SettingsService.get_or_create_settings(account_id)
     orders = _filter_confirmation_orders_by_age(
         await _get_confirmation_orders(account_id, account),
         settings.reminder_manual_min_age,
     )
-    sent_count = 0
-
     encryption = get_encryption_service()
-    golden_key = encryption.decrypt(account.golden_key_encrypted)
-
-    proxy_dict = None
-    if account.proxy_encrypted:
-        proxy_str = encryption.decrypt(account.proxy_encrypted)
-        proxy_dict = parse_proxy(proxy_str)
-
-    fp_account = FunPayAccount(golden_key, proxy=proxy_dict)
-
+    proxy = parse_proxy(encryption.decrypt(account.proxy_encrypted)) if account.proxy_encrypted else None
+    fp_account = FunPayAccount(encryption.decrypt(account.golden_key_encrypted), proxy=proxy)
     try:
         await asyncio.to_thread(fp_account.get)
-    except Exception as e:
-        await callback.message.edit_text(
-            settings_error("FunPay временно недоступен"),
-        )
-        return
+    except Exception as error:
+        logger.warning("[%s] Ручные напоминания: FunPay не ответил: %s", account_id, type(error).__name__)
+        return None
 
-    template = settings.reminder_template or DEFAULT_REMINDER_TEMPLATE
-
+    sent_count = 0
     async with get_session() as session:
         for order in orders:
             order_id = order.get("order_id")
@@ -6485,10 +6499,7 @@ async def _send_all_reminders(callback: CallbackQuery, bot: Bot, state: FSMConte
                     )
                 continue
 
-    await callback.message.edit_text(
-        settings_text(f"✅ Отправлено напоминаний: {sent_count}"),
-    )
-    await callback.answer()
+    return sent_count
 
 
 async def _start_send_custom(callback: CallbackQuery, bot: Bot, state: FSMContext):
@@ -6578,132 +6589,14 @@ async def _process_reminder_custom_message(message: Message, bot: Bot, state: FS
 
 
 async def _send_custom_reminders(callback: CallbackQuery, bot: Bot, state: FSMContext):
-    s = get_strings(callback.from_user.id)
-    user_id = callback.from_user.id
     state_data = await state.get_data()
     account_id = state_data.get(StateData.SETTINGS_ACCOUNT_ID)
     custom_text = state_data.get("custom_message")
-
+    await state.clear()
     if not account_id or not custom_text:
         await callback.answer("❌ Ошибка: начните заново", show_alert=True)
-        await state.clear()
         return
-
-    account = await AccountService.get_account_by_id(account_id, user_id)
-    if not account:
-        await callback.answer(s.err_account_not_found, show_alert=True)
-        await state.clear()
-        return
-
-    from funpay_api.account import Account as FunPayAccount, parse_proxy
-    from services.encryption_service import get_encryption_service
-
-    settings = await SettingsService.get_or_create_settings(account_id)
-    orders = _filter_confirmation_orders_by_age(
-        await _get_confirmation_orders(account_id, account),
-        settings.reminder_manual_min_age,
-    )
-    sent_count = 0
-
-    encryption = get_encryption_service()
-    golden_key = encryption.decrypt(account.golden_key_encrypted)
-
-    proxy_dict = None
-    if account.proxy_encrypted:
-        proxy_str = encryption.decrypt(account.proxy_encrypted)
-        proxy_dict = parse_proxy(proxy_str)
-
-    fp_account = FunPayAccount(golden_key, proxy=proxy_dict)
-
-    try:
-        await asyncio.to_thread(fp_account.get)
-    except Exception as e:
-        await callback.message.edit_text(
-            settings_error("FunPay временно недоступен"),
-        )
-        await state.clear()
-        return
-
-    async with get_session() as session:
-        for order in orders:
-            order_id = order.get("order_id")
-            buyer = order.get("buyer", "")
-            message_text = None
-            reminder_log = None
-            try:
-                reminder_log = await reserve_reminder(
-                    session,
-                    account_id=account_id,
-                    order_id=order_id,
-                    buyer=buyer,
-                    reminder_type="manual",
-                )
-                if reminder_log is None:
-                    continue
-
-                try:
-                    order_details = await asyncio.to_thread(
-                        fp_account.get_order_details,
-                        order_id,
-                    )
-                    chat_id = order_details.get("chat_id")
-                    if not chat_id:
-                        logger.warning(f"Нет chat_id для заказа {order_id}")
-                        await finish_reminder(
-                            session,
-                            reminder_log,
-                            status="error",
-                            error_message="У заказа не найден чат покупателя.",
-                        )
-                        continue
-                except Exception as e:
-                    logger.error(f"Ошибка получения деталей заказа {order_id}: {e}")
-                    await finish_reminder(
-                        session,
-                        reminder_log,
-                        status="error",
-                        error_message="Не удалось получить детали заказа.",
-                    )
-                    continue
-
-                message_text = render_reminder_template(
-                    custom_text,
-                    order,
-                    order_details,
-                    seller_name=fp_account.username or "",
-                    timezone_offset=settings.timezone_offset,
-                )
-                await asyncio.to_thread(
-                    fp_account.send_message,
-                    chat_id,
-                    message_text,
-                )
-                await finish_reminder(
-                    session,
-                    reminder_log,
-                    status="success",
-                    message_text=message_text,
-                )
-                sent_count += 1
-            except Exception as e:
-                logger.error(f"Ошибка отправки напоминания для заказа {order_id}: {e}")
-                if reminder_log is not None:
-                    await finish_reminder(
-                        session,
-                        reminder_log,
-                        status="unknown",
-                        message_text=message_text,
-                        error_message=(
-                            "Не удалось подтвердить результат отправки."
-                        ),
-                    )
-                continue
-
-    await state.clear()
-    await callback.message.edit_text(
-        settings_text(f"✅ Отправлено напоминаний: {sent_count}"),
-    )
-    await callback.answer()
+    await _send_manual_reminders(callback, account_id, custom_text)
 
 
 async def _show_reminder_min_age(callback: CallbackQuery, bot: Bot, state: FSMContext):

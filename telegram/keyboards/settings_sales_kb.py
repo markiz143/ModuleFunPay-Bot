@@ -1606,6 +1606,13 @@ class SalesKeyboards:
         return finalize_settings_markup(builder.as_markup())
 
     @staticmethod
+    def reminder_manual_back(account_id: int, s=None) -> InlineKeyboardMarkup:
+        if s is None: s = _ru
+        builder = InlineKeyboardBuilder()
+        builder.button(text=s.btn_back, callback_data=f"{SalesKeyboards.PREFIX_RM}:manual:{account_id}")
+        return finalize_settings_markup(builder.as_markup())
+
+    @staticmethod
     def reminder_custom_cancel(account_id: int, s=None) -> InlineKeyboardMarkup:
         if s is None: s = _ru
         builder = InlineKeyboardBuilder()

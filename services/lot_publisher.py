@@ -361,12 +361,12 @@ def _recent_key(account_id: int) -> str:
 
 def recent_categories(account_id: int) -> list[dict]:
     try:
-        from services.redis_client import get_redis
+        from services.redis_client import get_redis, read_lasting
 
         client = get_redis()
         if client is None:
             return []
-        raw: Any = client.get(_recent_key(account_id))
+        raw: Any = client.get(_recent_key(account_id)) or read_lasting(_recent_key(account_id))
         if isinstance(raw, bytes):
             raw = raw.decode()
         items = json.loads(str(raw)) if raw else []
@@ -378,13 +378,15 @@ def recent_categories(account_id: int) -> list[dict]:
 
 def remember_category(account_id: int, node_id: int, name: str) -> None:
     try:
-        from services.redis_client import get_redis
+        from services.redis_client import get_redis, write_lasting
 
         client = get_redis()
         if client is None:
             return
         items = [i for i in recent_categories(account_id) if int(i["node"]) != int(node_id)]
         items.insert(0, {"node": int(node_id), "name": (name or "")[:60]})
-        client.set(_recent_key(account_id), json.dumps(items[:RECENT_LIMIT], ensure_ascii=False), ex=RECENT_TTL)
+        value = json.dumps(items[:RECENT_LIMIT], ensure_ascii=False)
+        client.set(_recent_key(account_id), value, ex=RECENT_TTL)
+        write_lasting(_recent_key(account_id), value)
     except Exception as error:
         logger.info("remember category failed: %s", type(error).__name__)

@@ -367,6 +367,8 @@ class Account:
 
         if raise_not_200 and response.status_code != 200:
             details = (response.text or "").strip()[:500]
+            if details.startswith("<"):  # nginx's own error page
+                details = ""
             suffix = f": {details}" if details else ""
             raise RequestError(f"Ошибка {response.status_code}{suffix}")
 

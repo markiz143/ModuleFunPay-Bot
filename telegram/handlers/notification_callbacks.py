@@ -632,7 +632,7 @@ async def handle_open_chat(callback: CallbackQuery, bot: Bot, **kwargs):
             text = f"💬 <b>Чат по заказу #{order_id}</b>\n\n"
             for msg in messages[-10:]:
                 author = "Вы" if msg["author_id"] == fp_account.id else "Покупатель"
-                msg_text = msg["text"][:100]
+                msg_text = html.escape((msg["text"] or "")[:100])
                 text += f"<b>{author}:</b> {msg_text}\n\n"
 
             builder = InlineKeyboardBuilder()
@@ -974,7 +974,7 @@ async def handle_open_chat_by_id(callback: CallbackQuery, bot: Bot, **kwargs):
             text = f"💬 <b>Чат {chat_id}</b>\n\n"
             for msg in messages[-10:]:
                 author = "Вы" if msg["author_id"] == fp_account.id else "Собеседник"
-                msg_text = msg["text"][:100]
+                msg_text = html.escape((msg["text"] or "")[:100])
                 text += f"<b>{author}:</b> {msg_text}\n\n"
 
             builder = InlineKeyboardBuilder()
@@ -1610,7 +1610,7 @@ async def handle_send_template(callback: CallbackQuery, bot: Bot, **kwargs):
             template = tmpl_result.scalar_one_or_none()
 
             if not template:
-                await callback.answer("❌ Шаблон не найден", show_alert=True)
+                await callback.answer("❌ Заготовка не найдена", show_alert=True)
                 return
 
             try:
@@ -1635,8 +1635,8 @@ async def handle_send_template(callback: CallbackQuery, bot: Bot, **kwargs):
 
                 success_msg = await bot.send_message(
                     callback.message.chat.id,
-                    f"✅ <b>Шаблон отправлен</b>\n\n"
-                    f"<b>{template.name}</b>\n\n"
+                    f"✅ <b>Заготовка отправлена</b>\n\n"
+                    f"<b>{html.escape(template.name)}</b>\n\n"
                     f"<blockquote><code>{html.escape(rendered_text)}</code></blockquote>",
                     parse_mode="HTML"
                 )
@@ -1699,7 +1699,7 @@ async def handle_send_template_chat(callback: CallbackQuery, bot: Bot, **kwargs)
             template = tmpl_result.scalar_one_or_none()
 
             if not template:
-                await callback.answer("❌ Шаблон не найден", show_alert=True)
+                await callback.answer("❌ Заготовка не найдена", show_alert=True)
                 return
 
             try:
@@ -1723,8 +1723,8 @@ async def handle_send_template_chat(callback: CallbackQuery, bot: Bot, **kwargs)
 
                 success_msg = await bot.send_message(
                     callback.message.chat.id,
-                    f"✅ <b>Шаблон отправлен</b>\n\n"
-                    f"<b>{template.name}</b>\n\n"
+                    f"✅ <b>Заготовка отправлена</b>\n\n"
+                    f"<b>{html.escape(template.name)}</b>\n\n"
                     f"<blockquote><code>{html.escape(rendered_text)}</code></blockquote>",
                     parse_mode="HTML"
                 )
