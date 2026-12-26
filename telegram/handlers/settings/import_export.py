@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import logging
 from html import escape
 from datetime import datetime
@@ -398,7 +399,7 @@ def _display_transfer_value(value: Any, value_type: str = "plain") -> str:
             return "Не задано"
         unit = "сек." if value_type == "seconds_range" else "ч."
         minimum = values[0]
-        maximum = values[-1]
+        maximum = max(minimum, values[-1])  # 0 as the upper bound means «no random delay»
         if minimum == 0 and maximum == 0:
             return "Нет"
         if minimum == maximum:
@@ -409,6 +410,14 @@ def _display_transfer_value(value: Any, value_type: str = "plain") -> str:
         return "Включено" if value else "Выключено"
     if value is None or value == "":
         return "Не задано"
+    if isinstance(value, str) and value.startswith("["):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            pass
+    if isinstance(value, str) and re.match(r"\d{4}-\d\d-\d\dT\d\d:", value):
+        year, month, day = value[:10].split("-")
+        value = f"{day}.{month}.{year}"
     if isinstance(value, (list, tuple)):
         text = ", ".join(str(item) for item in value) or "Не задано"
     else:
