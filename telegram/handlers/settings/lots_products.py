@@ -4,7 +4,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from html import escape
-from math import ceil
+from math import ceil, isfinite
 from time import monotonic
 from typing import Any
 
@@ -1953,7 +1953,7 @@ async def _process_lot_price(message: Message, bot: Bot, state: FSMContext):
 
     try:
         new_price = float(message.text.strip().replace(",", "."))
-        if new_price <= 0:
+        if not isfinite(new_price) or new_price <= 0:
             raise ValueError
     except ValueError:
         err_text = "❌ Введите корректную цену (число > 0)."

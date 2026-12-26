@@ -44,7 +44,7 @@ static class Program
     static StreamWriter answers;
     static Mutex one;
     static string link, code, shown;
-    static readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Render);
+    static readonly Stopwatch clock = new Stopwatch();
     static WriteableBitmap picture;
     static byte[] rows;
     static int tick, count, step = -1;
@@ -93,7 +93,6 @@ static class Program
         Get<Border>("Frame").MouseLeftButtonDown += delegate(object sender, MouseButtonEventArgs e) { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
         window.Activated += delegate { Move(); };
         window.StateChanged += delegate { Move(); };
-        timer.Tick += delegate { Tick(); };
 
         Click("Close", delegate { window.Close(); });
         Click("Minimize", delegate { window.WindowState = WindowState.Minimized; });
@@ -298,16 +297,21 @@ static class Program
     static void Move()
     {
         tick = 0;
-        timer.IsEnabled = picture != null && window.WindowState != WindowState.Minimized;
-        if (timer.IsEnabled) timer.Interval = TimeSpan.FromMilliseconds(LoopMilliseconds / count);
+        CompositionTarget.Rendering -= Tick;
+        if (picture == null || window.WindowState == WindowState.Minimized) return;
+        clock.Restart();
+        CompositionTarget.Rendering += Tick;
     }
 
-    static void Tick()
+    static void Tick(object sender, EventArgs e)
     {
-        tick++;
+        int next = (int)(clock.ElapsedMilliseconds * count / LoopMilliseconds);
+        if (next == tick) return;
+        bool last = !Busy() && next >= 2 * count;
+        tick = last ? 0 : next;
         Draw(tick % count);
-        if (shown == "wait") Light(block => (block - tick / 3 % Blocks + Blocks) % Blocks < 5);
-        if (!Busy() && tick == 2 * count) timer.Stop();
+        if (shown == "wait") Light(block => (block - clock.ElapsedMilliseconds / 200 % Blocks + Blocks) % Blocks < 5);
+        if (last) CompositionTarget.Rendering -= Tick;
     }
 
     static void Light(Func<int, bool> on)

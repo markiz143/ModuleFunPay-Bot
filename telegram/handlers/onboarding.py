@@ -13,28 +13,6 @@ MAIN_MENU_PLACEHOLDER = "🏠 Главное меню"
 
 LANGUAGE_TEXT = "🌐 <b>Выберите язык</b>"
 
-ONBOARDING_DIVIDER = "━━━━━━━━━━━━━"
-
-WELCOME_TEXT = (
-    "👋 <b>Добро пожаловать в Module FunPay</b>\n"
-    f"{ONBOARDING_DIVIDER}\n"
-    "<b>Module</b> работает с вашим аккаунтом FunPay круглосуточно: отвечает "
-    "покупателям, выдаёт товары и следит за заказами, пока вы заняты своими "
-    "делами. Так продавец экономит до <b>80%</b> времени и не пропускает заказы.\n\n"
-    "📲 <b>Как начать</b>\n"
-    "<blockquote><b>1️⃣ Подключите аккаунт FunPay\n"
-    "2️⃣ Включите нужные функции и плагины\n"
-    "3️⃣ Бот работает</b></blockquote>\n"
-    "⚙️ <b>Что уже умеет</b>\n"
-    "<blockquote expandable><b>📤 Выдаёт товар сразу после оплаты\n\n"
-    "💬 Здоровается с покупателями и отвечает на вопросы и команды в чате\n\n"
-    "⭐ Отвечает на отзывы и напоминает покупателю подтвердить заказ\n\n"
-    "🚀 Поднимает лоты и выводит деньги по расписанию\n\n"
-    "🔔 Присылает уведомления о заказах и отчёт за день\n\n"
-    "🧩 Плагины</b></blockquote>\n"
-    "Бот бесплатный, с открытым кодом. Плагины к нему продаются на нашем сайте."
-)
-
 ACCOUNT_TEXT = (
     "🔗 <b>Подключение аккаунта FunPay</b>\n\n"
     "Остался один шаг — добавить аккаунт FunPay.\n\n"
@@ -47,11 +25,11 @@ ACCOUNT_TEXT = (
 )
 
 
-async def send_welcome(message: Message) -> None:
+async def send_account_step(message: Message) -> None:
     await OnboardingService.mark_started(message.from_user.id)
     await message.answer(
-        WELCOME_TEXT,
-        reply_markup=OnboardingKeyboards.welcome(),
+        ACCOUNT_TEXT,
+        reply_markup=OnboardingKeyboards.account(),
         parse_mode="HTML",
     )
 
@@ -68,7 +46,7 @@ async def send_entry_screen(message: Message, stage: str) -> None:
     if stage == "language":
         await send_language_selection(message)
         return
-    await send_welcome(message)
+    await send_account_step(message)
 
 
 async def reveal_main_menu(
@@ -97,23 +75,14 @@ async def select_language(callback: CallbackQuery) -> None:
     set_lang(callback.from_user.id, language)
     await OnboardingService.mark_started(callback.from_user.id)
     await callback.message.edit_text(
-        WELCOME_TEXT,
-        reply_markup=OnboardingKeyboards.welcome(),
+        ACCOUNT_TEXT,
+        reply_markup=OnboardingKeyboards.account(),
         parse_mode="HTML",
     )
 
 
-@router.callback_query(F.data == "onb:welcome")
-async def show_welcome(callback: CallbackQuery) -> None:
-    await callback.answer()
-    await callback.message.edit_text(
-        WELCOME_TEXT,
-        reply_markup=OnboardingKeyboards.welcome(),
-        parse_mode="HTML",
-    )
-
-
-@router.callback_query(F.data == "onb:account")
+# "onb:welcome" is on messages sent before the greeting was removed.
+@router.callback_query(F.data.in_({"onb:account", "onb:welcome"}))
 async def show_account(callback: CallbackQuery) -> None:
     await callback.answer()
     await callback.message.edit_text(

@@ -46,6 +46,8 @@ def _accounts_list_text(accounts: list, s) -> str:
 _ACCOUNT_DIVIDER = "━━━━━━━━━━━━━"
 _CONNECTION_CHECK_DEADLINE = 23
 
+_CHECKING_ACCOUNT_TEXT = "🔍 <b>Проверяем аккаунт...</b>"
+
 
 async def _await_connection_check(
     check: Awaitable[dict], *, deadline: float = _CONNECTION_CHECK_DEADLINE,
@@ -630,9 +632,10 @@ async def _process_proxy(
     if prompt_msg_id:
         try:
             await bot.edit_message_text(
-                LOADING_EMOJI,
+                _CHECKING_ACCOUNT_TEXT,
                 chat_id=message.chat.id,
                 message_id=prompt_msg_id,
+                parse_mode="HTML",
             )
         except Exception as error:
             logger.debug(
@@ -644,7 +647,8 @@ async def _process_proxy(
     if not prompt_msg_id:
         checking_msg = await bot.send_message(
             user_id,
-            LOADING_EMOJI,
+            _CHECKING_ACCOUNT_TEXT,
+            parse_mode="HTML",
         )
         prompt_msg_id = checking_msg.message_id
 
@@ -685,8 +689,10 @@ async def _process_proxy(
     else:
         error = humanize_validation_error(result)
         if result.get("error_code") == "funpay_auth":
-            await state.update_data(**{StateData.GOLDEN_KEY: None})
-            await state.set_state(AccountSG.waiting_golden_key)
+            # The user may have left with /start while the check was running.
+            if await state.get_state() == AccountSG.waiting_proxy.state:
+                await state.update_data(**{StateData.GOLDEN_KEY: None})
+                await state.set_state(AccountSG.waiting_golden_key)
             next_step = "Отправьте новый Golden Key."
         else:
             next_step = "Проверьте данные и повторите подключение."

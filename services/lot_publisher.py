@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import time
 from typing import Any
@@ -54,6 +55,12 @@ def _field_id(name: str) -> str:
 
 def build_spec(node_id: int, name: str, form: dict) -> dict:
     base = {k: v for k, v in (form.get("base_fields") or {}).items() if k != "csrf_token"}
+    if form.get("access_denied"):
+        raise PublishError(
+            "У вас нет доступа к этому разделу, поэтому бот не может выставить лот.\n"
+            "FunPay пускает сюда только продавцов, прошедших видео-собеседование. "
+            "Чтобы пройти его, напишите в поддержку FunPay."
+        )
     if "price" not in base:
         raise PublishError("Такого раздела нет или в нём нельзя выставить лот.")
     selects = form.get("selects") or {}
@@ -173,6 +180,8 @@ def validate_text(key: str, raw: str) -> tuple[Any, str]:
         try:
             value = round(float(text.replace(" ", "").replace(",", ".").rstrip("₽")), 2)
         except ValueError:
+            return None, "Введите цену числом, например 300."
+        if not math.isfinite(value):
             return None, "Введите цену числом, например 300."
         if value <= 0:
             return None, "Цена должна быть больше нуля."

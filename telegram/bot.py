@@ -62,6 +62,9 @@ def create_bot() -> Bot:
     from telegram import start_effect
 
     start_effect.install(bot)
+    from telegram import repeat_error
+
+    repeat_error.install(bot)
     return bot
 
 
@@ -107,6 +110,7 @@ def create_dispatcher(redis_url: str) -> Dispatcher:
     from services.redis_client import make_async_client
     from telegram.middlewares.debounce import DebounceMiddleware
     from telegram.middlewares.fast_callback_answer import FastCallbackAnswerMiddleware
+    from telegram.middlewares.menu_escape import MenuEscapeMiddleware
     from telegram.middlewares.onboarding_gate import OnboardingGateMiddleware
     from telegram.middlewares.owner_only import OwnerOnlyMiddleware
 
@@ -136,6 +140,10 @@ def create_dispatcher(redis_url: str) -> Dispatcher:
     onboarding_gate = OnboardingGateMiddleware()
     dp.message.outer_middleware(onboarding_gate)
     dp.callback_query.outer_middleware(onboarding_gate)
+    dp.message.outer_middleware(MenuEscapeMiddleware())
+    from telegram import repeat_error
+
+    dp.message.outer_middleware(repeat_error.message_middleware)
 
     dp.callback_query.outer_middleware(DebounceMiddleware())
     dp.callback_query.outer_middleware(FastCallbackAnswerMiddleware())
@@ -146,6 +154,9 @@ def create_dispatcher(redis_url: str) -> Dispatcher:
     from telegram.middlewares.funpay_text_limit import FunPayTextLimitMiddleware
 
     dp.message.outer_middleware(FunPayTextLimitMiddleware())
+    from telegram.middlewares.template_variables import TemplateVariablesMiddleware
+
+    dp.message.outer_middleware(TemplateVariablesMiddleware())
 
     from telegram.handlers.accounts import router as accounts_router
     from telegram.handlers.statistics import router as stats_router
@@ -201,7 +212,7 @@ def _register_base_handlers(dp: Dispatcher) -> None:
     @dp.message(CommandStart())
     async def handle_start(message: Message):
         from telegram import start_effect
-        from telegram.handlers.onboarding import reveal_main_menu, send_entry_screen, send_welcome
+        from telegram.handlers.onboarding import reveal_main_menu, send_account_step, send_entry_screen
 
         start_effect.arm_for_message(message)
         user = await AccountService.get_or_create_user(
@@ -214,7 +225,7 @@ def _register_base_handlers(dp: Dispatcher) -> None:
         if stage == "language":
             await send_entry_screen(message, stage)
         elif not user.onboarding_completed:
-            await send_welcome(message)
+            await send_account_step(message)
         else:
             await reveal_main_menu(message, message.from_user.id)
 

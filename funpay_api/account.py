@@ -2956,10 +2956,17 @@ class Account:
         try:
             fields = lot_data.get("fields", {}).copy()
 
-            fields["offer"] = "0"
+            # The file describes the old lot: with its number FunPay looks for that lot instead of making a new one.
+            fields["offer"] = fields["offer_id"] = "0"
+            fields["form_created_at"] = str(int(time.time()))
+            fields.pop("query", None)
+            fields.pop("deleted", None)
 
-            fields["game_id"] = str(lot_data.get("game_id", ""))
-            fields["node_id"] = str(lot_data.get("node_id", ""))
+            # Most FunPay forms no longer have game_id, the export writes 0 for them.
+            fields.pop("game_id", None)
+            if lot_data.get("game_id"):
+                fields["game_id"] = str(lot_data["game_id"])
+            fields["node_id"] = str(lot_data.get("node_id") or "")
             fields["location"] = "trade"
 
             if "price" not in fields and "price" in lot_data:
@@ -2970,24 +2977,8 @@ class Account:
             else:
                 fields.pop("active", None)
 
-            if not fields.get("game_id") and fields.get("node_id"):
-                logger.info(f"Trying to fetch game_id for node_id={fields['node_id']}")
-                try:
-                    node_id = int(fields["node_id"])
-                    new_lot_response = self.method("get", f"lots/offerEdit?node={node_id}", raise_not_200=False)
-                    if new_lot_response.status_code == 200:
-                        new_lot_html = new_lot_response.content.decode()
-                        new_lot_parser = BeautifulSoup(new_lot_html, "lxml")
-
-                        game_input = new_lot_parser.find("input", {"name": "game_id"})
-                        if game_input:
-                            fields["game_id"] = game_input.get("value", "")
-                            logger.info(f"Found game_id={fields['game_id']} for node_id={node_id} from new lot form")
-                except Exception as e:
-                    logger.error(f"Error fetching game_id for node_id: {e}")
-
-            if not fields.get("game_id") or not fields.get("node_id"):
-                return {"success": False, "lot_id": None, "error": "Отсутствуют game_id или node_id"}
+            if not fields["node_id"]:
+                return {"success": False, "lot_id": None, "error": "Отсутствует node_id"}
 
             has_title = any(
                 fields.get(f"fields[summary][{lang}]")
@@ -2996,9 +2987,8 @@ class Account:
             if not has_title:
                 return {"success": False, "lot_id": None, "error": "Отсутствует название лота"}
 
-            if not fields.get("csrf_token"):
-                fields["csrf_token"] = self.csrf_token
-                logger.debug(f"Added csrf_token to lot creation request")
+            # The file keeps the token of the session it was exported in, FunPay answers 400 to it.
+            fields["csrf_token"] = self.csrf_token
 
             logger.debug(f"Lot creation fields: {list(fields.keys())}")
             logger.debug(f"Field values: game_id={fields.get('game_id')}, node_id={fields.get('node_id')}, "
@@ -3034,6 +3024,10 @@ class Account:
                     "lot_id": None,
                     "error": json_response.get("error")
                 }
+
+            if json_response.get("done") is False:
+                logger.error(f"FunPay rejected the lot: {json_response.get('errors')}")
+                return {"success": False, "lot_id": None, "error": "FunPay отклонил сохранение лота"}
 
             lot_id = json_response.get("id") or json_response.get("offer_id")
 
@@ -3459,6 +3453,10 @@ class Account:
                     })
 
             has_amount = "amount" in base_fields
+            # FunPay answers 200 with "В этом разделе могут торговать только продавцы, прошедшие…".
+            access_denied = "price" not in base_fields and "могут торговать только" in " ".join(
+                parser.get_text(" ").split()
+            )
 
             logger.debug(f"Form node {node_id}: {len(base_fields)} fields, "
                          f"selects={list(selects.keys())}, has_amount={has_amount}")
@@ -3471,6 +3469,7 @@ class Account:
                 "controls": controls,
                 "field_defs": list(field_defs.values()),
                 "has_amount": has_amount,
+                "access_denied": access_denied,
             }
 
         except Exception as e:

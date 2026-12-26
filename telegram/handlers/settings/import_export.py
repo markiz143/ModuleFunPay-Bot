@@ -971,9 +971,9 @@ async def _process_import_lots(
             else:
                 await message.answer(err_text, reply_markup=err_kb)
             return False
-        if not lot_data.get("game_id") or not lot_data.get("node_id"):
+        if not lot_data.get("node_id"):
             err_text = settings_error(
-                f"В записи лота №{index} не заполнена игра или категория"
+                f"В записи лота №{index} не заполнена категория"
             )
             err_kb = ImportExportKeyboards.import_lots_cancel(account_id, s=s)
             if prompt_msg_id:

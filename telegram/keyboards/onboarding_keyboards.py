@@ -17,19 +17,9 @@ class OnboardingKeyboards:
         ])
 
     @staticmethod
-    def welcome() -> InlineKeyboardMarkup:
-        return InlineKeyboardMarkup(inline_keyboard=[
-            [
-                styled_button("Далее ›", "onb:account", style="success"),
-            ],
-            [styled_button("» Пропустить", "onb:skip", style="primary")],
-        ])
-
-    @staticmethod
     def account() -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(inline_keyboard=[
             [
-                styled_button("‹ Назад", "onb:welcome"),
                 styled_button("Подключить ›", "onb:connect", style="success"),
             ],
             [styled_button("» Пропустить", "onb:skip", style="primary")],

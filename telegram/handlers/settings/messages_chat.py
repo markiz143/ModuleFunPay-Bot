@@ -157,7 +157,7 @@ def _chat_variables(
     )
 
 
-def _parse_random_range(raw: str, *, minimum: int = 0, maximum: int = 86400) -> tuple[int, int]:
+def _parse_random_range(raw: str, *, minimum: int = 0, maximum: int = 300) -> tuple[int, int]:
     normalized = raw.strip().replace("—", "-").replace("–", "-")
     for separator in ("-", ",", ";", " "):
         parts = [part.strip() for part in normalized.split(separator) if part.strip()]
@@ -1223,7 +1223,7 @@ async def _start_welcome_delay_custom(callback: CallbackQuery, bot: Bot, state: 
         StateData.SETTINGS_PROMPT_MESSAGE_ID: callback.message.message_id,
     })
     await callback.message.edit_text(
-        settings_text("⏱️ Указать свою задержку\n\nВведите значение в секундах."),
+        settings_text("⏱️ Указать свою задержку\n\nВведите значение в секундах, от <code>0</code> до <code>300</code>."),
         reply_markup=MessagesKeyboards.welcome_delay_cancel(account_id, s=s),
     )
     await callback.answer()
@@ -1246,20 +1246,20 @@ async def _process_welcome_delay_custom(message: Message, bot: Bot, state: FSMCo
 
     try:
         seconds = int(message.text.strip())
-        if seconds < 0:
+        if not 0 <= seconds <= 300:
             raise ValueError
     except ValueError:
         s = get_strings(user_id)
         if prompt_msg_id:
             try:
                 await bot.edit_message_text(
-                    settings_text("❌ Введите положительное число.\n\n⬇️ Отправьте число:"),
+                    settings_text("❌ Введите число от <code>0</code> до <code>300</code>\n\n⬇️ Отправьте число:"),
                     chat_id=message.chat.id, message_id=prompt_msg_id,
                     reply_markup=MessagesKeyboards.welcome_delay_cancel(account_id, s=s))
             except Exception:
-                await bot.send_message(user_id, "❌ Введите положительное число.")
+                await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>300</code>")
         else:
-            await bot.send_message(user_id, "❌ Введите положительное число.")
+            await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>300</code>")
         return
     await SettingsService.update_setting(account_id, "welcome_message_delay", seconds)
     await SettingsService.update_setting(account_id, "welcome_message_delay_max", None)
@@ -1304,12 +1304,12 @@ async def _process_welcome_delay_random(message: Message, bot: Bot, state: FSMCo
         await state.clear()
         return
     try:
-        start, end = _parse_random_range(message.text or "", maximum=86400)
+        start, end = _parse_random_range(message.text or "", maximum=300)
     except (TypeError, ValueError):
         await bot.delete_message(message.chat.id, message.message_id)
         await _edit_prompt(
             bot, message, prompt_msg_id,
-            settings_text("❌ Введите диапазон в секундах, например: <code>3-10</code>."),
+            settings_text("❌ Введите диапазон от <code>0</code> до <code>300</code>, например: <code>3-10</code>."),
             MessagesKeyboards.welcome_delay_cancel(account_id, s=get_strings(user_id)),
         )
         return
@@ -2519,7 +2519,7 @@ async def _start_cmd_delay_custom(callback: CallbackQuery, bot: Bot, state: FSMC
         StateData.SETTINGS_PROMPT_MESSAGE_ID: callback.message.message_id,
     })
     await callback.message.edit_text(
-        settings_text("⏱️ Указать свою задержку\n\nВведите значение в секундах."),
+        settings_text("⏱️ Указать свою задержку\n\nВведите значение в секундах, от <code>0</code> до <code>300</code>."),
         reply_markup=MessagesKeyboards.command_input_cancel(account_id, cmd_id, s=s),
     )
     await callback.answer()
@@ -2543,20 +2543,20 @@ async def _process_cmd_delay_custom(message: Message, bot: Bot, state: FSMContex
 
     try:
         seconds = int(message.text.strip())
-        if seconds < 0:
+        if not 0 <= seconds <= 300:
             raise ValueError
     except ValueError:
         s = get_strings(user_id)
         if prompt_msg_id:
             try:
                 await bot.edit_message_text(
-                    settings_text("❌ Введите положительное число.\n\n⬇️ Отправьте число:"),
+                    settings_text("❌ Введите число от <code>0</code> до <code>300</code>\n\n⬇️ Отправьте число:"),
                     chat_id=message.chat.id, message_id=prompt_msg_id,
                     reply_markup=MessagesKeyboards.command_input_cancel(account_id, cmd_id, s=s))
             except Exception:
-                await bot.send_message(user_id, "❌ Введите положительное число.")
+                await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>300</code>")
         else:
-            await bot.send_message(user_id, "❌ Введите положительное число.")
+            await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>300</code>")
         return
     await SettingsService.update_chat_command_delay(cmd_id, seconds)
     await state.clear()
@@ -2597,12 +2597,12 @@ async def _process_cmd_delay_random(message: Message, bot: Bot, state: FSMContex
         await state.clear()
         return
     try:
-        start, end = _parse_random_range(message.text or "", maximum=86400)
+        start, end = _parse_random_range(message.text or "", maximum=300)
     except (TypeError, ValueError):
         await bot.delete_message(message.chat.id, message.message_id)
         await _edit_prompt(
             bot, message, prompt_msg_id,
-            settings_text("❌ Введите диапазон в секундах, например: <code>3-10</code>."),
+            settings_text("❌ Введите диапазон от <code>0</code> до <code>300</code>, например: <code>3-10</code>."),
             MessagesKeyboards.command_input_cancel(account_id, cmd_id, s=get_strings(user_id)),
         )
         return
@@ -2666,7 +2666,7 @@ async def _start_rule_delay_custom(callback: CallbackQuery, bot: Bot, state: FSM
         StateData.SETTINGS_PROMPT_MESSAGE_ID: callback.message.message_id,
     })
     await callback.message.edit_text(
-        settings_text("⏱️ Указать свою задержку\n\nВведите значение в секундах."),
+        settings_text("⏱️ Указать свою задержку\n\nВведите значение в секундах, от <code>0</code> до <code>300</code>."),
         reply_markup=MessagesKeyboards.rule_input_cancel(account_id, rule_id, s=s),
     )
     await callback.answer()
@@ -2690,20 +2690,20 @@ async def _process_rule_delay_custom(message: Message, bot: Bot, state: FSMConte
 
     try:
         seconds = int(message.text.strip())
-        if seconds < 0:
+        if not 0 <= seconds <= 300:
             raise ValueError
     except ValueError:
         s = get_strings(user_id)
         if prompt_msg_id:
             try:
                 await bot.edit_message_text(
-                    settings_text("❌ Введите положительное число.\n\n⬇️ Отправьте число:"),
+                    settings_text("❌ Введите число от <code>0</code> до <code>300</code>\n\n⬇️ Отправьте число:"),
                     chat_id=message.chat.id, message_id=prompt_msg_id,
                     reply_markup=MessagesKeyboards.rule_input_cancel(account_id, rule_id, s=s))
             except Exception:
-                await bot.send_message(user_id, "❌ Введите положительное число.")
+                await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>300</code>")
         else:
-            await bot.send_message(user_id, "❌ Введите положительное число.")
+            await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>300</code>")
         return
     await SettingsService.update_responder_rule_delay(rule_id, seconds)
     await state.clear()
@@ -2744,12 +2744,12 @@ async def _process_rule_delay_random(message: Message, bot: Bot, state: FSMConte
         await state.clear()
         return
     try:
-        start, end = _parse_random_range(message.text or "", maximum=86400)
+        start, end = _parse_random_range(message.text or "", maximum=300)
     except (TypeError, ValueError):
         await bot.delete_message(message.chat.id, message.message_id)
         await _edit_prompt(
             bot, message, prompt_msg_id,
-            settings_text("❌ Введите диапазон в секундах, например: <code>3-10</code>."),
+            settings_text("❌ Введите диапазон от <code>0</code> до <code>300</code>, например: <code>3-10</code>."),
             MessagesKeyboards.rule_input_cancel(account_id, rule_id, s=get_strings(user_id)),
         )
         return
@@ -2989,6 +2989,23 @@ async def _process_offline_time(message: Message, bot: Bot, state: FSMContext, w
 
     time_str = f"{hours:02d}:{minutes:02d}"
     field = "offline_time_start" if which == "start" else "offline_time_end"
+    settings = await SettingsService.get_or_create_settings(account_id)
+    other_time = (
+        (settings.offline_time_end or "08:00")
+        if which == "start"
+        else (settings.offline_time_start or "23:00")
+    )
+    if time_str == other_time:
+        error_text = settings_error(
+            "Не удалось сохранить время",
+            "Начало и конец периода не могут совпадать.",
+        )
+        if not await _edit_prompt(
+            bot, message, prompt_msg_id, error_text,
+            MessagesKeyboards.offline_time_cancel(account_id, s=s),
+        ):
+            await bot.send_message(user_id, error_text, parse_mode="HTML")
+        return
     await SettingsService.update_setting(account_id, field, time_str)
     await state.clear()
     settings = await SettingsService.get_or_create_settings(account_id)

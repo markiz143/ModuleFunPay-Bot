@@ -2,6 +2,7 @@ import asyncio
 import html
 import json
 import logging
+import math
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -3403,18 +3404,18 @@ async def _process_delivery_delay_random(message: Message, bot: Bot, state: FSMC
         parts = message.text.strip().replace(" ", "").split("-")
         min_val = int(parts[0])
         max_val = int(parts[1])
-        if min_val < 0 or max_val <= min_val:
+        if min_val < 0 or max_val <= min_val or max_val > 300:
             raise ValueError
     except (ValueError, IndexError):
         if prompt_msg_id:
             await bot.edit_message_text(
-                s.err_invalid_input,
+                "❌ Введите диапазон от <code>0</code> до <code>300</code>, например: <code>3-10</code>.",
                 chat_id=message.chat.id,
                 message_id=prompt_msg_id,
                 reply_markup=SalesKeyboards.delay_input_cancel(account_id, s=s),
             )
         else:
-            await bot.send_message(user_id, s.err_invalid_input)
+            await bot.send_message(user_id, "❌ Введите диапазон от <code>0</code> до <code>300</code>, например: <code>3-10</code>.")
         return
 
     await SettingsService.update_setting(account_id, "auto_delivery_delay", min_val)
@@ -3460,7 +3461,7 @@ async def _start_delivery_delay_custom(callback: CallbackQuery, bot: Bot, state:
     })
 
     await callback.message.edit_text(
-        settings_text("⏱️ <b>Своя задержка</b>\n\nВведите задержку в секундах."),
+        settings_text("⏱️ <b>Своя задержка</b>\n\nВведите задержку в секундах, от <code>0</code> до <code>300</code>."),
         reply_markup=SalesKeyboards.delay_input_cancel(account_id, s=s),
         parse_mode="HTML",
     )
@@ -3489,18 +3490,18 @@ async def _process_delivery_delay_custom(message: Message, bot: Bot, state: FSMC
 
     try:
         seconds = int(message.text.strip())
-        if seconds < 0:
+        if not 0 <= seconds <= 300:
             raise ValueError
     except ValueError:
         if prompt_msg_id:
             await bot.edit_message_text(
-                s.err_invalid_input,
+                "❌ Введите число от <code>0</code> до <code>300</code>",
                 chat_id=message.chat.id,
                 message_id=prompt_msg_id,
                 reply_markup=SalesKeyboards.delay_input_cancel(account_id, s=s),
             )
         else:
-            await bot.send_message(user_id, s.err_invalid_input)
+            await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>300</code>")
         return
 
     await SettingsService.update_setting(account_id, "auto_delivery_delay", seconds)
@@ -4612,18 +4613,18 @@ async def _process_review_delay_random(message: Message, bot: Bot, state: FSMCon
     try:
         parts = message.text.strip().replace(" ", "").split("-")
         min_val, max_val = int(parts[0]), int(parts[1])
-        if min_val < 0 or max_val <= min_val:
+        if min_val < 0 or max_val <= min_val or max_val > 300:
             raise ValueError
     except (ValueError, IndexError):
         if prompt_msg_id:
             await bot.edit_message_text(
-                s.err_invalid_input,
+                "❌ Введите диапазон от <code>0</code> до <code>300</code>, например: <code>3-10</code>.",
                 chat_id=message.chat.id,
                 message_id=prompt_msg_id,
                 reply_markup=SalesKeyboards.review_delay_cancel(account_id, s=s),
             )
         else:
-            await bot.send_message(user_id, s.err_invalid_input)
+            await bot.send_message(user_id, "❌ Введите диапазон от <code>0</code> до <code>300</code>, например: <code>3-10</code>.")
         return
 
     await SettingsService.update_setting(account_id, "review_response_delay", min_val)
@@ -4671,7 +4672,7 @@ async def _start_review_delay_custom(callback: CallbackQuery, bot: Bot, state: F
     await callback.message.edit_text(
         settings_text(
             "⏱️ <b>Своя задержка</b>\n\n"
-            "Введите задержку в секундах."
+            "Введите задержку в секундах, от <code>0</code> до <code>300</code>."
         ),
         reply_markup=SalesKeyboards.review_delay_cancel(account_id, s=s),
         parse_mode="HTML",
@@ -4701,18 +4702,18 @@ async def _process_review_delay_custom(message: Message, bot: Bot, state: FSMCon
 
     try:
         seconds = int(message.text.strip())
-        if seconds < 0:
+        if not 0 <= seconds <= 300:
             raise ValueError
     except ValueError:
         if prompt_msg_id:
             await bot.edit_message_text(
-                s.err_invalid_input,
+                "❌ Введите число от <code>0</code> до <code>300</code>",
                 chat_id=message.chat.id,
                 message_id=prompt_msg_id,
                 reply_markup=SalesKeyboards.review_delay_cancel(account_id, s=s),
             )
         else:
-            await bot.send_message(user_id, s.err_invalid_input)
+            await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>300</code>")
         return
 
     await SettingsService.update_setting(account_id, "review_response_delay", seconds)
@@ -5341,7 +5342,7 @@ async def _process_auto_refund_max_amount_custom(message: Message, bot: Bot, sta
 
     try:
         amount = float(message.text.strip().replace(",", "."))
-        if amount < 0:
+        if not math.isfinite(amount) or amount < 0:
             raise ValueError
     except (ValueError, TypeError):
         if prompt_msg_id:
@@ -6082,18 +6083,18 @@ async def _process_reminder_delay_custom(message: Message, bot: Bot, state: FSMC
 
     try:
         minutes = int(message.text.strip())
-        if minutes < 0:
+        if not 0 <= minutes <= 43200:
             raise ValueError
     except ValueError:
         if prompt_msg_id:
             await bot.edit_message_text(
-                settings_error(s.err_invalid_input),
+                settings_text("❌ Введите число от <code>0</code> до <code>43200</code>"),
                 chat_id=message.chat.id,
                 message_id=prompt_msg_id,
                 reply_markup=SalesKeyboards.reminder_delay_cancel(account_id, s=s),
             )
         else:
-            await bot.send_message(user_id, s.err_invalid_input)
+            await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>43200</code>")
         return
 
     await SettingsService.update_setting(account_id, "reminder_delay", minutes)
@@ -6726,16 +6727,16 @@ async def _process_reminder_min_age_custom(message: Message, bot: Bot, state: FS
 
     try:
         minutes = int(message.text.strip())
-        if minutes < 0:
+        if not 0 <= minutes <= 43200:
             raise ValueError
     except ValueError:
         if prompt_msg_id:
             await bot.edit_message_text(
-                s.err_invalid_input, chat_id=message.chat.id, message_id=prompt_msg_id,
+                "❌ Введите число от <code>0</code> до <code>43200</code>", chat_id=message.chat.id, message_id=prompt_msg_id,
                 reply_markup=SalesKeyboards.reminder_min_age_cancel(account_id, s=s),
             )
         else:
-            await bot.send_message(user_id, s.err_invalid_input)
+            await bot.send_message(user_id, "❌ Введите число от <code>0</code> до <code>43200</code>")
         return
 
     await SettingsService.update_setting(account_id, "reminder_manual_min_age", minutes)
